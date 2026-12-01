@@ -20,6 +20,7 @@ Every 2 hours, GitHub Actions runs `scripts/fetch_weather.py`, which pulls:
 | NWS api.weather.gov | Point forecasts, 48h snowfall, BOI + PIH Area Forecast Discussions |
 | Open-Meteo (HRRR/NAM) | 72h freezing level, precip, snowfall, wind at 3 km |
 | Avalanche.org (SNFAC) | Zone danger ratings for Soldier / Wood River / Galena |
+| USGS 3DEP (one-off) | Real base→summit terrain transects in `public/data/ridges.json` (via `scripts/sample_ridges.py`) |
 
 Output is a single `public/data/forecast.json` committed back to the repo,
 which triggers a static redeploy. `scripts/synthesize_briefing.py` optionally

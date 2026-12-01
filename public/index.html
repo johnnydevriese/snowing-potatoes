@@ -7,22 +7,16 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥔</text></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
   tailwind.config = {
     theme: {
       extend: {
         fontFamily: {
-          sans: ["IBM Plex Mono", "ui-monospace", "Menlo", "monospace"],
-          mono: ["IBM Plex Mono", "ui-monospace", "Menlo", "monospace"],
-        },
-        colors: {
-          paper: "#EDF1F4",
-          ink: "#12212F",
-          fjord: "#0E5FA8",
-          pine: "#0E7C5B",
-          ember: "#C2540A",
+          serif: ["Instrument Serif", "Georgia", "serif"],
+          sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+          mono: ["JetBrains Mono", "ui-monospace", "Menlo", "monospace"],
         },
       },
     },
@@ -30,32 +24,48 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
-  body { background: #EDF1F4; color: #12212F; -webkit-font-smoothing: antialiased; }
+  body { background: #0b0d11; color: #EDF1F6; -webkit-font-smoothing: antialiased; }
   .tnum { font-variant-numeric: tabular-nums; }
-  .surface { background: #fff; border: 1px solid #DCE4EB; box-shadow: 0 1px 2px rgba(18,33,47,.05); }
-  .seg button { color: #3D5469; }
-  .seg button[aria-pressed="true"] { background: #12212F; color: #fff; }
+  .alpenglow {
+    position: fixed; inset: 0 0 auto 0; height: 640px; pointer-events: none; z-index: 0;
+    background:
+      radial-gradient(900px 380px at 18% -60px, rgba(244, 114, 182, 0.08), transparent 70%),
+      radial-gradient(1100px 460px at 72% -80px, rgba(30, 27, 75, 0.9), transparent 70%),
+      radial-gradient(700px 300px at 50% -40px, rgba(56, 189, 248, 0.06), transparent 70%);
+  }
+  .glass {
+    background: rgba(22, 25, 32, 0.65);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 12px 32px rgba(0, 0, 0, 0.35);
+  }
+  .seg button { color: #9AA8BC; }
+  .seg button[aria-pressed="true"] { background: #F4F7FB; color: #0b0d11; }
+  .chip { border-color: rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #D8E0EA; }
   .chip[aria-pressed="false"] { opacity: .45; }
-  .chip[aria-pressed="false"] .dot { background: #B7C3CE !important; }
+  .chip[aria-pressed="false"] .dot { background: #5B6B7F !important; }
   pre.afd { white-space: pre-wrap; word-break: break-word; }
-  table.snotel td, table.snotel th { padding: .55rem .75rem; }
-  table.snotel tbody tr + tr td { border-top: 1px solid #EDF1F4; }
+  table.snotel td, table.snotel th { padding: .6rem .75rem; }
+  table.snotel tbody tr { border-top: 1px solid rgba(255,255,255,0.06); }
+  table.snotel tbody tr.data:hover { background: rgba(255,255,255,0.045); }
+  .briefing-prose { max-width: 68ch; line-height: 1.65; }
 </style>
 </head>
-<body class="min-h-screen">
-<div class="max-w-6xl mx-auto px-4 sm:px-6 pb-14">
+<body class="min-h-screen font-sans">
+<div class="alpenglow"></div>
+<div class="max-w-6xl mx-auto px-4 sm:px-6 pb-14 relative z-10">
 
-  <header class="pt-7 pb-5 flex flex-wrap items-end justify-between gap-3">
+  <header class="pt-9 pb-6 flex flex-wrap items-end justify-between gap-3">
     <div>
-      <div class="flex items-center gap-2">
-        <span class="text-2xl leading-none">🥔</span>
-        <h1 class="text-[26px] sm:text-3xl font-extrabold tracking-tight">Snowing Potatoes</h1>
+      <div class="flex items-center gap-2.5">
+        <span class="text-3xl leading-none">🥔</span>
+        <h1 class="font-serif text-4xl sm:text-[44px] leading-none tracking-tight">Snowing Potatoes</h1>
       </div>
-      <p class="text-[15px] mt-1 font-medium" style="color:#3D5469">Southern Idaho ski weather — Bogus Basin · Soldier Mountain · Sun Valley</p>
+      <p class="text-[15px] mt-2 font-medium" style="color:#9AA8BC">Southern Idaho ski weather — <em class="font-serif text-[17px]" style="color:#C7D2E0">Bogus Basin · Soldier Mountain · Sun Valley</em></p>
     </div>
     <div class="text-right">
-      <p id="updated" class="text-sm font-bold tnum font-mono">Loading…</p>
-      <p id="updated-sub" class="text-[13px]" style="color:#3D5469">SNOTEL · NWS · HRRR · SNFAC</p>
+      <p id="updated" class="text-sm font-medium tnum font-mono" style="color:#EDF1F6">Loading…</p>
+      <p id="updated-sub" class="text-[13px] font-mono" style="color:#7C8DA3">SNOTEL · NWS · HRRR · SNFAC</p>
     </div>
   </header>
 
@@ -63,11 +73,11 @@
   <section id="cards" class="grid gap-3 lg:grid-cols-3"></section>
 
   <!-- Freezing level chart -->
-  <section class="surface rounded-xl mt-3 p-4 sm:p-5">
+  <section class="glass rounded-2xl mt-3 p-4 sm:p-6">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h2 class="font-extrabold text-[17px] tracking-tight">Freezing level vs. lift elevations</h2>
-        <p class="text-[13px]" style="color:#3D5469">72-hour HRRR — solid lines are freezing levels, dotted lines are bases, dashed lines are summits, bars are precipitation. When a freezing line rides above a base line during precipitation, the bottom turns to rain.</p>
+        <h2 class="font-serif text-[26px] tracking-tight">Freezing level vs. lift elevations</h2>
+        <p class="text-[13px] mt-0.5" style="color:#9AA8BC">72-hour HRRR — solid lines are freezing levels, dotted lines are bases, dashed lines are summits, bars are precipitation. When a freezing line rides above a base line during precipitation, the bottom turns to rain.</p>
       </div>
       <div id="chart-toggles" class="flex gap-2"></div>
     </div>
@@ -75,30 +85,30 @@
   </section>
 
   <!-- Discussions -->
-  <section class="surface rounded-xl mt-3 p-4 sm:p-5">
-    <h2 class="font-extrabold text-[17px] tracking-tight">Forecaster discussions</h2>
-    <div id="tabs" class="seg inline-flex gap-1 mt-3 p-1 rounded-full max-w-full overflow-x-auto" style="background:#EDF1F4">
-      <button data-tab="briefing" aria-pressed="true" class="px-3 sm:px-4 py-1.5 rounded-full text-sm font-bold whitespace-nowrap shrink-0">Corridor call</button>
-      <button data-tab="BOI" aria-pressed="false" class="px-3 sm:px-4 py-1.5 rounded-full text-sm font-bold whitespace-nowrap shrink-0">NWS Boise</button>
-      <button data-tab="PIH" aria-pressed="false" class="px-3 sm:px-4 py-1.5 rounded-full text-sm font-bold whitespace-nowrap shrink-0">NWS Pocatello</button>
+  <section class="glass rounded-2xl mt-3 p-4 sm:p-6">
+    <h2 class="font-serif text-[26px] tracking-tight">Forecaster discussions</h2>
+    <div id="tabs" class="seg inline-flex gap-1 mt-3 p-1 rounded-full max-w-full overflow-x-auto" style="background:rgba(255,255,255,0.06)">
+      <button data-tab="briefing" aria-pressed="true" class="px-3 sm:px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap shrink-0">Corridor call</button>
+      <button data-tab="BOI" aria-pressed="false" class="px-3 sm:px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap shrink-0">NWS Boise</button>
+      <button data-tab="PIH" aria-pressed="false" class="px-3 sm:px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap shrink-0">NWS Pocatello</button>
     </div>
-    <div id="tab-body" class="text-[14px] leading-relaxed mt-3 rounded-lg p-4 max-h-[30rem] overflow-y-auto" style="background:#F6F8FA"></div>
+    <div id="tab-body" class="text-[14px] leading-relaxed mt-3 rounded-xl p-4 sm:p-5 max-h-[30rem] overflow-y-auto" style="background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.06)"></div>
   </section>
 
   <!-- SNOTEL -->
-  <section class="surface rounded-xl mt-3 p-4 sm:p-5">
-    <h2 class="font-extrabold text-[17px] tracking-tight">Telemetry</h2>
-    <p class="text-[13px] mt-0.5" style="color:#3D5469">Hourly SNOTEL sensors, observed — not modeled.</p>
+  <section class="glass rounded-2xl mt-3 p-4 sm:p-6">
+    <h2 class="font-serif text-[26px] tracking-tight">Telemetry</h2>
+    <p class="text-[13px] mt-0.5" style="color:#9AA8BC">Hourly SNOTEL sensors, observed — not modeled.</p>
     <div class="overflow-x-auto -mx-1 px-1">
       <table class="snotel w-full text-sm mt-2 tnum font-mono min-w-[560px]">
         <thead>
-          <tr class="text-left text-[12px] font-bold" style="color:#3D5469">
-            <th class="font-bold">Station</th>
-            <th class="text-right font-bold">Depth</th>
-            <th class="text-right font-bold">Temp</th>
-            <th class="text-right font-bold">24h</th>
-            <th class="text-right font-bold">48h</th>
-            <th class="text-right font-bold">Density</th>
+          <tr class="text-left text-[12px] font-sans font-semibold" style="color:#9AA8BC">
+            <th class="font-semibold">Station</th>
+            <th class="text-right font-semibold">Depth</th>
+            <th class="text-right font-semibold">Temp</th>
+            <th class="text-right font-semibold">24h</th>
+            <th class="text-right font-semibold">48h</th>
+            <th class="text-right font-semibold">Density</th>
           </tr>
         </thead>
         <tbody id="snotel"></tbody>
@@ -106,8 +116,8 @@
     </div>
   </section>
 
-  <footer class="mt-8 flex flex-wrap justify-between gap-2 text-[13px]" style="color:#3D5469">
-    <p>USDA NRCS · NWS · Open-Meteo · Sawtooth Avalanche Center</p>
+  <footer class="mt-8 flex flex-wrap justify-between gap-2 text-[13px] font-mono" style="color:#7C8DA3">
+    <p>USDA NRCS · NWS · Open-Meteo · Sawtooth Avalanche Center · USGS 3DEP</p>
     <p>Snowing Potatoes — Idaho snow, $0 infrastructure</p>
   </footer>
 </div>
