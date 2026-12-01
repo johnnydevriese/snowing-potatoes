@@ -7,13 +7,16 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥔</text></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
   tailwind.config = {
     theme: {
       extend: {
-        fontFamily: { sans: ["Manrope", "ui-sans-serif", "system-ui", "sans-serif"] },
+        fontFamily: {
+          sans: ["IBM Plex Sans", "ui-sans-serif", "system-ui", "sans-serif"],
+          mono: ["IBM Plex Mono", "ui-monospace", "Menlo", "monospace"],
+        },
         colors: {
           paper: "#EDF1F4",
           ink: "#12212F",
@@ -51,7 +54,7 @@
       <p class="text-[15px] mt-1 font-medium" style="color:#3D5469">Southern Idaho ski weather — Bogus Basin · Soldier Mountain · Sun Valley</p>
     </div>
     <div class="text-right">
-      <p id="updated" class="text-sm font-bold tnum">Loading…</p>
+      <p id="updated" class="text-sm font-bold tnum font-mono">Loading…</p>
       <p id="updated-sub" class="text-[13px]" style="color:#3D5469">SNOTEL · NWS · HRRR · SNFAC</p>
     </div>
   </header>
@@ -87,7 +90,7 @@
     <h2 class="font-extrabold text-[17px] tracking-tight">Telemetry</h2>
     <p class="text-[13px] mt-0.5" style="color:#3D5469">Hourly SNOTEL sensors, observed — not modeled.</p>
     <div class="overflow-x-auto -mx-1 px-1">
-      <table class="snotel w-full text-sm mt-2 tnum min-w-[560px]">
+      <table class="snotel w-full text-sm mt-2 tnum font-mono min-w-[560px]">
         <thead>
           <tr class="text-left text-[12px] font-bold" style="color:#3D5469">
             <th class="font-bold">Station</th>

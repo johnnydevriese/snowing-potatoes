@@ -76,21 +76,21 @@ function renderCards() {
       <p class="text-[13px] tnum mt-0.5" style="color:#3D5469">Base ${r.base_ft.toLocaleString()}′ · Summit ${r.summit_ft.toLocaleString()}′</p>
       <div class="flex items-end gap-5 mt-3">
         <div>
-          <p class="text-[44px] leading-none font-extrabold tracking-tight tnum" style="color:${c.snow_24h_in ? "#0E5FA8" : "#12212F"}">${fmt(c.snow_24h_in, "″")}</p>
+          <p class="text-[44px] leading-none font-bold tracking-tight tnum font-mono" style="color:${c.snow_24h_in ? "#0E5FA8" : "#12212F"}">${fmt(c.snow_24h_in, "″")}</p>
           <p class="text-[13px] font-semibold mt-1" style="color:#3D5469">new in 24h</p>
         </div>
         <dl class="grid grid-cols-2 gap-x-6 gap-y-2 text-[14px] pb-0.5 tnum ml-auto text-right">
-          <div><dt class="text-[12px] font-semibold" style="color:#3D5469">Temp</dt><dd class="font-bold">${fmt(c.temp_f, "°F")}</dd></div>
-          <div><dt class="text-[12px] font-semibold" style="color:#3D5469">Base</dt><dd class="font-bold">${fmt(c.depth_in, "″")}</dd></div>
-          <div><dt class="text-[12px] font-semibold" style="color:#3D5469">48h</dt><dd class="font-bold">${fmt(c.snow_48h_in, "″")}</dd></div>
-          <div><dt class="text-[12px] font-semibold" style="color:#3D5469">Gusts</dt><dd class="font-bold">${fmt(gust, " mph")}</dd></div>
+          <div><dt class="text-[12px] font-semibold" style="color:#3D5469">Temp</dt><dd class="font-bold font-mono">${fmt(c.temp_f, "°F")}</dd></div>
+          <div><dt class="text-[12px] font-semibold" style="color:#3D5469">Base</dt><dd class="font-bold font-mono">${fmt(c.depth_in, "″")}</dd></div>
+          <div><dt class="text-[12px] font-semibold" style="color:#3D5469">48h</dt><dd class="font-bold font-mono">${fmt(c.snow_48h_in, "″")}</dd></div>
+          <div><dt class="text-[12px] font-semibold" style="color:#3D5469">Gusts</dt><dd class="font-bold font-mono">${fmt(gust, " mph")}</dd></div>
         </dl>
       </div>
       <div class="mt-3 pt-3 text-[13px] tnum space-y-1" style="border-top:1px solid #EDF1F4">
-        <p><span style="color:#3D5469">Snow quality </span><span class="font-bold">${snowWord(c.density_pct)}</span></p>
-        <p><span style="color:#3D5469">Projected 48h </span><span class="font-bold">${fmt(r.projected_48h.low_in, "″")} – ${fmt(r.projected_48h.high_in, "″")}</span></p>
+        <p><span style="color:#3D5469">Snow quality </span><span class="font-bold font-mono">${snowWord(c.density_pct)}</span></p>
+        <p><span style="color:#3D5469">Projected 48h </span><span class="font-bold font-mono">${fmt(r.projected_48h.low_in, "″")} – ${fmt(r.projected_48h.high_in, "″")}</span></p>
         <p><span style="color:#3D5469">Freezing level </span>
-          <span class="font-bold" style="color:${freezeColor(h.freeze_48h_min_ft, r.base_ft, r.summit_ft)}">${h.freeze_48h_min_ft?.toLocaleString() ?? "—"}</span><span style="color:#3D5469"> – </span><span class="font-bold" style="color:${freezeColor(h.freeze_48h_max_ft, r.base_ft, r.summit_ft)}">${h.freeze_48h_max_ft?.toLocaleString() ?? "—"}′</span></p>
+          <span class="font-bold font-mono" style="color:${freezeColor(h.freeze_48h_min_ft, r.base_ft, r.summit_ft)}">${h.freeze_48h_min_ft?.toLocaleString() ?? "—"}</span><span style="color:#3D5469"> – </span><span class="font-bold font-mono" style="color:${freezeColor(h.freeze_48h_max_ft, r.base_ft, r.summit_ft)}">${h.freeze_48h_max_ft?.toLocaleString() ?? "—"}′</span></p>
       </div>
       ${avy ? `<div class="mt-3 flex flex-wrap gap-1.5">${avy}</div>` : ""}
     </article>`;
@@ -139,13 +139,14 @@ function renderChart() {
     });
   }
   if (chart) chart.destroy();
+  Chart.defaults.font.family = '"IBM Plex Mono", ui-monospace, Menlo, monospace';
   chart = new Chart(document.getElementById("freezeChart"), {
     type: "line",
     data: { labels, datasets },
     options: {
       responsive: true, maintainAspectRatio: false,
       interaction: { mode: "index", intersect: false },
-      plugins: { legend: { onClick: null, labels: { color: "#12212F", boxWidth: 22, boxHeight: 8, font: { size: 12, weight: "700" }, padding: 16,
+      plugins: { legend: { onClick: null, labels: { color: "#12212F", boxWidth: 22, boxHeight: 8, font: { size: 12, weight: "700", family: '"IBM Plex Sans", sans-serif' }, padding: 16,
         filter: (item) => DATA.resorts.some((r) => r.name === item.text) } } },
       scales: {
         x: { ticks: { color: "#3D5469", maxTicksLimit: window.innerWidth < 640 ? 6 : 12, font: { size: 11 } }, grid: { color: "#EDF1F4" } },
@@ -171,7 +172,7 @@ function renderTabs() {
     } else {
       const afd = DATA.afds[tab] || {};
       body.innerHTML = afd.text
-        ? `<p class="text-[12px] font-semibold mb-1" style="color:#3D5469">Issued ${afd.issued ?? "unknown"}</p><pre class="afd text-[13px] leading-relaxed" style="font-family:ui-monospace,Menlo,monospace">${afd.text.replace(/</g, "&lt;")}</pre>`
+        ? `<p class="text-[12px] font-semibold mb-1" style="color:#3D5469">Issued ${afd.issued ?? "unknown"}</p><pre class="afd text-[13px] leading-relaxed font-mono">${afd.text.replace(/</g, "&lt;")}</pre>`
         : `<p class="font-semibold" style="color:#B4232A">Discussion unavailable: ${afd.error ?? "unknown error"}</p>`;
     }
   }
