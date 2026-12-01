@@ -4,123 +4,283 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Snowing Potatoes — Southern Idaho Ski Weather</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥔</text></svg>" />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='12' fill='%233b2f2b'/><text x='32' y='44' font-family='Georgia,serif' font-size='34' fill='%23ede9dc' text-anchor='middle'>SP</text></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-<script src="https://cdn.tailwindcss.com"></script>
-<script>
-  tailwind.config = {
-    theme: {
-      extend: {
-        fontFamily: {
-          serif: ["Instrument Serif", "Georgia", "serif"],
-          sans: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
-          mono: ["JetBrains Mono", "ui-monospace", "Menlo", "monospace"],
-        },
-      },
-    },
-  };
-</script>
+<link href="https://fonts.googleapis.com/css2?family=Courier+Prime:wght@400;700&family=Eczar:wght@400..800&family=Smokum&family=Vesper+Libre:wght@400;500;700&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
-  body { background: #0b0d11; color: #EDF1F6; -webkit-font-smoothing: antialiased; }
-  .tnum { font-variant-numeric: tabular-nums; }
-  .alpenglow {
-    position: fixed; inset: 0 0 auto 0; height: 640px; pointer-events: none; z-index: 0;
-    background:
-      radial-gradient(900px 380px at 18% -60px, rgba(244, 114, 182, 0.08), transparent 70%),
-      radial-gradient(1100px 460px at 72% -80px, rgba(30, 27, 75, 0.9), transparent 70%),
-      radial-gradient(700px 300px at 50% -40px, rgba(56, 189, 248, 0.06), transparent 70%);
+:root {
+  color-scheme: light dark;
+  --brand: "Smokum", Georgia, serif;
+  --display: "Eczar", Georgia, serif;
+  --font: "Vesper Libre", Georgia, serif;
+  --mono: "Courier Prime", ui-monospace, Menlo, monospace;
+  --paper: #ede9dc;
+  --panel: #f5f2e8;
+  --card: rgba(251, 249, 243, 0.75);
+  --field: #fbf9f3;
+  --field-line: #ddd6c3;
+  --selected: #ede9dc;
+  --hover: rgba(59, 47, 43, 0.06);
+  --code-bg: #f5f2e8;
+  --ink: #3b2f2b;
+  --ink-soft: #54443d;
+  --ink-muted: #6c574c;
+  --faint: #726455;
+  --line: rgba(59, 47, 43, 0.14);
+  --line-strong: rgba(59, 47, 43, 0.28);
+  --accent: #3b2f2b;
+  --accent-ink: #fbf9f3;
+  --link: #a83b2e;
+  --saddle: #8c6b4f;
+  --red: #c1493a;
+  --amber: #d4a23a;
+  --amber-ink: #3b2f2b;
+  --green: #62774b;
+  --red-bg: #faedea; --red-line: #e5a397; --red-ink: #8a3327;
+  --mustard-bg: #fbf3e0; --mustard-line: #e8c56a; --mustard-ink: #80591a;
+  --sage-bg: #eef1e8; --sage-line: #b0be98; --sage-ink: #435234;
+  --denim-bg: #e9eef4; --denim-line: #9db1cb; --denim-ink: #33465e;
+  --shadow: 0 12px 32px rgba(59, 47, 43, 0.18);
+  --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.23 0 0 0 0 0.18 0 0 0 0 0.16 0 0 0 0.38 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #211a17;
+    --panel: #2a221e;
+    --card: rgba(54, 44, 38, 0.75);
+    --field: #2f2622;
+    --field-line: #4a3d36;
+    --selected: #3a2f2a;
+    --hover: rgba(239, 231, 214, 0.06);
+    --code-bg: #362c27;
+    --ink: #efe7d6;
+    --ink-soft: #d8cdb8;
+    --ink-muted: #bdb0a2;
+    --faint: #a39487;
+    --line: rgba(239, 231, 214, 0.13);
+    --line-strong: rgba(239, 231, 214, 0.26);
+    --accent: #e6dcc6;
+    --accent-ink: #2a221e;
+    --link: #e5a397;
+    --saddle: #b48d6c;
+    --red: #e07a6a;
+    --amber: #e2b65a;
+    --amber-ink: #2a221e;
+    --green: #9db083;
+    --red-bg: rgba(193, 73, 58, 0.18); --red-line: rgba(229, 163, 151, 0.45); --red-ink: #f0b3a8;
+    --mustard-bg: rgba(212, 162, 58, 0.16); --mustard-line: rgba(232, 197, 106, 0.45); --mustard-ink: #ecc977;
+    --sage-bg: rgba(98, 119, 75, 0.22); --sage-line: rgba(176, 190, 152, 0.45); --sage-ink: #c2cfae;
+    --denim-bg: rgba(74, 102, 136, 0.24); --denim-line: rgba(157, 177, 203, 0.45); --denim-ink: #bccbe0;
+    --shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+    --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.94 0 0 0 0 0.91 0 0 0 0 0.84 0 0 0 0.09 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   }
-  .glass {
-    background: rgba(22, 25, 32, 0.65);
-    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 12px 32px rgba(0, 0, 0, 0.35);
-  }
-  .seg button { color: #9AA8BC; }
-  .seg button[aria-pressed="true"] { background: #F4F7FB; color: #0b0d11; }
-  .chip { border-color: rgba(255,255,255,0.12); background: rgba(255,255,255,0.04); color: #D8E0EA; }
-  .chip[aria-pressed="false"] { opacity: .45; }
-  .chip[aria-pressed="false"] .dot { background: #5B6B7F !important; }
-  pre.afd { white-space: pre-wrap; word-break: break-word; }
-  table.snotel td, table.snotel th { padding: .6rem .75rem; }
-  table.snotel tbody tr { border-top: 1px solid rgba(255,255,255,0.06); }
-  table.snotel tbody tr.data:hover { background: rgba(255,255,255,0.045); }
-  .briefing-prose { max-width: 68ch; line-height: 1.65; }
+}
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  margin: 0;
+  font: 500 14px/1.6 var(--font);
+  color: var(--ink);
+  background: var(--grain), var(--paper);
+  -webkit-font-smoothing: antialiased;
+}
+:focus-visible { outline: 2px solid var(--saddle); outline-offset: 2px; }
+.tnum { font-variant-numeric: tabular-nums; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px 56px; }
+/* Masthead */
+.masthead {
+  display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between;
+  gap: 12px; padding: 30px 0 18px; border-bottom: 1px solid var(--line-strong);
+}
+.brand-lockup { display: flex; align-items: center; gap: 14px; cursor: default; }
+.brand-lockup canvas { width: 40px; height: 40px; image-rendering: pixelated; }
+.wordmark {
+  font: 400 34px/1 var(--brand); text-transform: uppercase;
+  letter-spacing: 0.8px; -webkit-text-stroke: 0.7px currentColor; margin: 0;
+}
+.tagline { margin: 4px 0 0; font-size: 13px; color: var(--ink-muted); }
+.freshness { display: flex; align-items: center; gap: 10px; text-align: right; }
+.freshness .updated { margin: 0; font: 700 12.5px/1.5 var(--mono); font-variant-numeric: tabular-nums; }
+.freshness .updated-sub { margin: 0; font: 400 11px/1.5 var(--mono); color: var(--faint); }
+.status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--faint); flex-shrink: 0; }
+.status-dot.ok { background: var(--green); }
+.status-dot.working { background: var(--amber); animation: outfit-pulse 1.6s ease-in-out infinite; }
+.status-dot.stale { background: var(--amber); }
+.status-dot.bad { background: var(--red); }
+@keyframes outfit-pulse { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--amber) 35%, transparent); } }
+/* Loader */
+#loader { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 72px 0; }
+#loader[hidden] { display: none; }
+#loader canvas { image-rendering: pixelated; }
+#loader p { font: 700 11px var(--mono); letter-spacing: 1.6px; color: var(--faint); margin: 0; }
+/* Sections */
+.eyebrow { font: 700 10px var(--font); letter-spacing: 1.2px; text-transform: uppercase; color: var(--faint); margin: 0 0 2px; }
+.section-title { font: 700 22px/1.2 var(--display); margin: 0; }
+.section-sub { margin: 4px 0 0; font-size: 13px; color: var(--ink-muted); max-width: 78ch; }
+.panel { margin-top: 26px; }
+/* Resort cards */
+.cards { display: grid; gap: 14px; margin-top: 22px; grid-template-columns: 1fr; }
+@media (min-width: 960px) { .cards { grid-template-columns: 1fr 1fr 1fr; } }
+.resort-card { padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.resort-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.resort-name { font: 700 19px/1.2 var(--display); margin: 0; display: flex; align-items: center; gap: 8px; }
+.resort-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.resort-elev { font: 400 11.5px var(--mono); color: var(--ink-muted); margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+.badge {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  font: 700 11px var(--mono); padding: 3px 9px; border-radius: 20px;
+  border: 1px solid var(--line-strong);
+}
+.badge .bdot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.badge.sage { background: var(--sage-bg); border-color: var(--sage-line); color: var(--sage-ink); }
+.badge.mustard { background: var(--mustard-bg); border-color: var(--mustard-line); color: var(--mustard-ink); }
+.badge.red { background: var(--red-bg); border-color: var(--red-line); color: var(--red-ink); }
+.badge.denim { background: var(--denim-bg); border-color: var(--denim-line); color: var(--denim-ink); }
+.badge.plain { background: transparent; color: var(--ink-muted); }
+.ridge { width: 100%; height: auto; display: block; margin-top: 8px; }
+.hero-row { display: flex; align-items: flex-end; gap: 16px; margin-top: 10px; }
+.hero-snow { font: 700 46px/1 var(--mono); font-variant-numeric: tabular-nums; letter-spacing: -1px; }
+.hero-cap { font-size: 12px; color: var(--ink-muted); margin-top: 2px; }
+.hero-stats { margin-left: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; text-align: right; }
+.hero-stats dt { font-size: 11px; color: var(--ink-muted); }
+.hero-stats dd { margin: 0; font: 700 13.5px var(--mono); font-variant-numeric: tabular-nums; }
+.ledger { margin: 12px 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+.ledger li {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 10px;
+  padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px;
+}
+.ledger .k { color: var(--ink-muted); }
+.ledger .v { font: 700 12.5px var(--mono); font-variant-numeric: tabular-nums; text-align: right; }
+.fire-row { display: flex; align-items: center; gap: 8px; padding: 7px 0 1px; }
+.fire-row canvas { width: 18px; height: 18px; image-rendering: pixelated; }
+.fire-row span { font: 700 10.5px var(--mono); letter-spacing: 1px; color: var(--ink-muted); text-transform: uppercase; }
+.avy-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.avy-row a { text-decoration: none; font-size: 11px; }
+/* Buttons / tabs / chips */
+.btn {
+  padding: 5px 12px; border: 1px solid var(--field-line); border-radius: 6px;
+  background: var(--field); color: var(--ink); font: 500 12px var(--font); cursor: pointer;
+}
+.btn:hover { border-color: var(--ink-muted); }
+.btn-primary { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.btn-primary:hover { opacity: 0.88; }
+.tab-row { display: inline-flex; gap: 6px; margin-top: 12px; max-width: 100%; overflow-x: auto; padding-bottom: 2px; }
+.tab-row .btn { white-space: nowrap; }
+.chip-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 7px; }
+.chip .cdot { width: 8px; height: 8px; border-radius: 50%; }
+.chip[aria-pressed="false"] { opacity: 0.45; }
+.chart-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; }
+.chart-box { position: relative; height: 288px; margin-top: 12px; }
+@media (min-width: 640px) { .chart-box { height: 416px; } }
+/* Discussions */
+.disc-body {
+  margin-top: 12px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--code-bg); padding: 16px 18px; max-height: 480px; overflow-y: auto;
+}
+.disc-meta { font: 400 11px var(--mono); color: var(--faint); margin: 0 0 8px; }
+.briefing-prose { font: 500 15px/1.65 var(--font); max-width: 68ch; white-space: pre-wrap; margin: 0; }
+.afd-pre { font: 400 12.5px/1.7 var(--mono); white-space: pre-wrap; word-break: break-word; margin: 0; }
+/* Telemetry table */
+.table-scroll { overflow-x: auto; margin-top: 6px; }
+table.telemetry { width: 100%; min-width: 600px; border-collapse: collapse; font-size: 13px; }
+table.telemetry th {
+  font: 700 10.5px var(--mono); letter-spacing: 0.8px; text-transform: uppercase;
+  color: var(--faint); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line-strong);
+}
+table.telemetry th.r, table.telemetry td.r { text-align: right; }
+table.telemetry td { padding: 7px 10px; border-bottom: 1px solid var(--line); }
+table.telemetry td.mono { font: 400 12.5px var(--mono); font-variant-numeric: tabular-nums; }
+table.telemetry tbody tr.data:hover { background: var(--hover); }
+table.telemetry tr.group td { font: 700 11px var(--font); letter-spacing: 0.6px; padding-top: 12px; border-bottom: none; }
+table.telemetry .station-id { color: var(--faint); font-size: 11px; }
+table.telemetry .err { color: var(--red); font-size: 11px; font-family: var(--font); }
+/* Footer */
+footer.site {
+  margin-top: 34px; padding-top: 12px; border-top: 1px solid var(--line);
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px;
+  font: 400 11px var(--mono); color: var(--faint);
+}
+footer.site p { margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  .status-dot.working { animation: none; }
+}
 </style>
 </head>
-<body class="min-h-screen font-sans">
-<div class="alpenglow"></div>
-<div class="max-w-6xl mx-auto px-4 sm:px-6 pb-14 relative z-10">
+<body>
+<div class="wrap">
 
-  <header class="pt-9 pb-6 flex flex-wrap items-end justify-between gap-3">
-    <div>
-      <div class="flex items-center gap-2.5">
-        <span class="text-3xl leading-none">🥔</span>
-        <h1 class="font-serif text-4xl sm:text-[44px] leading-none tracking-tight">Snowing Potatoes</h1>
+  <header class="masthead">
+    <div class="brand-lockup" id="brandLockup" title="Snowing Potatoes">
+      <canvas id="emblem" width="16" height="16" aria-hidden="true"></canvas>
+      <div>
+        <h1 class="wordmark">Snowing Potatoes</h1>
+        <p class="tagline">Southern Idaho ski weather — Bogus Basin · Soldier Mountain · Sun Valley</p>
       </div>
-      <p class="text-[15px] mt-2 font-medium" style="color:#9AA8BC">Southern Idaho ski weather — <em class="font-serif text-[17px]" style="color:#C7D2E0">Bogus Basin · Soldier Mountain · Sun Valley</em></p>
     </div>
-    <div class="text-right">
-      <p id="updated" class="text-sm font-medium tnum font-mono" style="color:#EDF1F6">Loading…</p>
-      <p id="updated-sub" class="text-[13px] font-mono" style="color:#7C8DA3">SNOTEL · NWS · HRRR · SNFAC</p>
+    <div class="freshness">
+      <span id="statusDot" class="status-dot working" aria-hidden="true"></span>
+      <div>
+        <p class="updated" id="updated">Saddling up…</p>
+        <p class="updated-sub" id="updatedSub">SNOTEL · NWS · HRRR · SNFAC</p>
+      </div>
     </div>
   </header>
 
-  <!-- Corridor comparison -->
-  <section id="cards" class="grid gap-3 lg:grid-cols-3"></section>
+  <div id="loader" role="status" aria-label="Loading">
+    <canvas id="horse" width="18" height="14" aria-hidden="true"></canvas>
+    <p>RIDING OUT FOR TELEMETRY</p>
+  </div>
 
-  <!-- Freezing level chart -->
-  <section class="glass rounded-2xl mt-3 p-4 sm:p-6">
-    <div class="flex flex-wrap items-center justify-between gap-3">
-      <div>
-        <h2 class="font-serif text-[26px] tracking-tight">Freezing level vs. lift elevations</h2>
-        <p class="text-[13px] mt-0.5" style="color:#9AA8BC">72-hour HRRR — solid lines are freezing levels, dotted lines are bases, dashed lines are summits, bars are precipitation. When a freezing line rides above a base line during precipitation, the bottom turns to rain.</p>
+  <main id="content" hidden>
+    <p class="eyebrow" style="margin-top:22px">The corridor</p>
+    <section id="cards" class="cards" style="margin-top:6px"></section>
+
+    <section class="panel">
+      <p class="eyebrow">Level check</p>
+      <div class="chart-head">
+        <div>
+          <h2 class="section-title">Freezing level vs. lift elevations</h2>
+          <p class="section-sub">72-hour HRRR — solid lines are freezing levels, dotted lines are bases, dashed lines are summits, bars are precipitation. When a freezing line rides above a base line during precipitation, the bottom turns to rain.</p>
+        </div>
+        <div id="chartToggles" class="chip-row"></div>
       </div>
-      <div id="chart-toggles" class="flex gap-2"></div>
-    </div>
-    <div class="relative h-72 sm:h-[26rem] mt-3"><canvas id="freezeChart"></canvas></div>
-  </section>
+      <div class="chart-box"><canvas id="freezeChart"></canvas></div>
+    </section>
 
-  <!-- Discussions -->
-  <section class="glass rounded-2xl mt-3 p-4 sm:p-6">
-    <h2 class="font-serif text-[26px] tracking-tight">Forecaster discussions</h2>
-    <div id="tabs" class="seg inline-flex gap-1 mt-3 p-1 rounded-full max-w-full overflow-x-auto" style="background:rgba(255,255,255,0.06)">
-      <button data-tab="briefing" aria-pressed="true" class="px-3 sm:px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap shrink-0">Corridor call</button>
-      <button data-tab="BOI" aria-pressed="false" class="px-3 sm:px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap shrink-0">NWS Boise</button>
-      <button data-tab="PIH" aria-pressed="false" class="px-3 sm:px-4 py-1.5 rounded-full text-sm font-semibold whitespace-nowrap shrink-0">NWS Pocatello</button>
-    </div>
-    <div id="tab-body" class="text-[14px] leading-relaxed mt-3 rounded-xl p-4 sm:p-5 max-h-[30rem] overflow-y-auto" style="background:rgba(0,0,0,0.28);border:1px solid rgba(255,255,255,0.06)"></div>
-  </section>
+    <section class="panel">
+      <p class="eyebrow">From the forecast office</p>
+      <h2 class="section-title">Forecaster discussions</h2>
+      <div id="tabs" class="tab-row" role="tablist">
+        <button data-tab="briefing" class="btn btn-primary" role="tab">Corridor call</button>
+        <button data-tab="BOI" class="btn" role="tab">NWS Boise</button>
+        <button data-tab="PIH" class="btn" role="tab">NWS Pocatello</button>
+      </div>
+      <div id="tabBody" class="disc-body"></div>
+    </section>
 
-  <!-- SNOTEL -->
-  <section class="glass rounded-2xl mt-3 p-4 sm:p-6">
-    <h2 class="font-serif text-[26px] tracking-tight">Telemetry</h2>
-    <p class="text-[13px] mt-0.5" style="color:#9AA8BC">Hourly SNOTEL sensors, observed — not modeled.</p>
-    <div class="overflow-x-auto -mx-1 px-1">
-      <table class="snotel w-full text-sm mt-2 tnum font-mono min-w-[560px]">
-        <thead>
-          <tr class="text-left text-[12px] font-sans font-semibold" style="color:#9AA8BC">
-            <th class="font-semibold">Station</th>
-            <th class="text-right font-semibold">Depth</th>
-            <th class="text-right font-semibold">Temp</th>
-            <th class="text-right font-semibold">24h</th>
-            <th class="text-right font-semibold">48h</th>
-            <th class="text-right font-semibold">Density</th>
-          </tr>
-        </thead>
-        <tbody id="snotel"></tbody>
-      </table>
-    </div>
-  </section>
+    <section class="panel">
+      <p class="eyebrow">Observed, not modeled</p>
+      <h2 class="section-title">Telemetry</h2>
+      <p class="section-sub">Hourly SNOTEL sensors.</p>
+      <div class="table-scroll">
+        <table class="telemetry">
+          <thead>
+            <tr><th>Station</th><th class="r">Depth</th><th class="r">Temp</th><th class="r">24h</th><th class="r">48h</th><th class="r">Density</th></tr>
+          </thead>
+          <tbody id="snotel"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
 
-  <footer class="mt-8 flex flex-wrap justify-between gap-2 text-[13px] font-mono" style="color:#7C8DA3">
+  <footer class="site">
     <p>USDA NRCS · NWS · Open-Meteo · Sawtooth Avalanche Center · USGS 3DEP</p>
-    <p>Snowing Potatoes — Idaho snow, $0 infrastructure</p>
+    <p>SNOWING POTATOES — IDAHO SNOW, $0 INFRASTRUCTURE</p>
   </footer>
 </div>
+<script src="sprites.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
