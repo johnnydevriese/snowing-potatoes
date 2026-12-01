@@ -1,5 +1,7 @@
 # Snowing Potatoes — Southern Idaho Ski Weather Dashboard
 
+**Live:** https://johnnydevriese.github.io/snowing-potatoes/
+
 Fast, mobile-first static dashboard for **Bogus Basin**, **Soldier Mountain**, and
 **Sun Valley (Baldy)**: SNOTEL telemetry, NWS point forecasts, HRRR freezing
 levels, SNFAC avalanche danger, and NWS Area Forecast Discussions — plus an
@@ -41,9 +43,11 @@ No Node build step — the frontend is vanilla JS + Tailwind + Chart.js via CDN.
 
 ## Deploy
 
-- **Cloudflare Pages:** connect repo, build command empty, output dir `public`.
-- **GitHub Pages:** Settings → Pages → GitHub Actions, with a workflow that
-  uploads `public/` as the artifact (or push `public/` to a `gh-pages` branch).
+Live on GitHub Pages (source: GitHub Actions, `public/` uploaded as the artifact):
+
+- `update-weather.yml` — every 2 hours: fetch → commit `forecast.json` → deploy.
+- `deploy.yml` — on pushes touching `public/`: redeploy frontend changes.
+- Optional: set `GEMINI_API_KEY` (or `OPENAI_API_KEY`) in repo secrets for the AI corridor call.
 
 ## Adding resorts
 
