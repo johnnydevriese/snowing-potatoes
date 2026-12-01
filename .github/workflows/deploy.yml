@@ -2,6 +2,10 @@ name: Deploy site
 
 # Deploys frontend changes. (Scheduled data updates deploy via update-weather.yml,
 # since bot commits don't retrigger other workflows.)
+#
+# Upload and deploy are separate jobs on purpose: the gap between jobs lets the
+# artifacts API converge, avoiding the "No artifacts found" race that hits when
+# deploy-pages runs in the same job immediately after upload.
 on:
   push:
     branches: [main]
@@ -19,11 +23,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -32,6 +33,13 @@ jobs:
         with:
           path: public
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
