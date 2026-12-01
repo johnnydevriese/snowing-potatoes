@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Snowing Potatoes — Southern Idaho Ski Weather</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥔</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: { sans: ["Manrope", "ui-sans-serif", "system-ui", "sans-serif"] },
+        colors: {
+          paper: "#EDF1F4",
+          ink: "#12212F",
+          fjord: "#0E5FA8",
+          pine: "#0E7C5B",
+          ember: "#C2540A",
+        },
+      },
+    },
+  };
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<style>
+  body { background: #EDF1F4; color: #12212F; -webkit-font-smoothing: antialiased; }
+  .tnum { font-variant-numeric: tabular-nums; }
+  .surface { background: #fff; border: 1px solid #DCE4EB; box-shadow: 0 1px 2px rgba(18,33,47,.05); }
+  .seg button { color: #3D5469; }
+  .seg button[aria-pressed="true"] { background: #12212F; color: #fff; }
+  .chip[aria-pressed="false"] { opacity: .45; }
+  .chip[aria-pressed="false"] .dot { background: #B7C3CE !important; }
+  pre.afd { white-space: pre-wrap; word-break: break-word; }
+  table.snotel td, table.snotel th { padding: .55rem .75rem; }
+  table.snotel tbody tr + tr td { border-top: 1px solid #EDF1F4; }
+</style>
+</head>
+<body class="min-h-screen">
+<div class="max-w-6xl mx-auto px-4 sm:px-6 pb-14">
+
+  <header class="pt-7 pb-5 flex flex-wrap items-end justify-between gap-3">
+    <div>
+      <div class="flex items-center gap-2">
+        <span class="text-2xl leading-none">🥔</span>
+        <h1 class="text-[26px] sm:text-3xl font-extrabold tracking-tight">Snowing Potatoes</h1>
+      </div>
+      <p class="text-[15px] mt-1 font-medium" style="color:#3D5469">Southern Idaho ski weather — Bogus Basin · Soldier Mountain · Sun Valley</p>
+    </div>
+    <div class="text-right">
+      <p id="updated" class="text-sm font-bold tnum">Loading…</p>
+      <p id="updated-sub" class="text-[13px]" style="color:#3D5469">SNOTEL · NWS · HRRR · SNFAC</p>
+    </div>
+  </header>
+
+  <!-- Corridor comparison -->
+  <section id="cards" class="grid gap-3 lg:grid-cols-3"></section>
+
+  <!-- Freezing level chart -->
+  <section class="surface rounded-xl mt-3 p-4 sm:p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="font-extrabold text-[17px] tracking-tight">Freezing level vs. lift elevations</h2>
+        <p class="text-[13px]" style="color:#3D5469">72-hour HRRR — solid lines are freezing levels, dotted lines are bases, dashed lines are summits, bars are precipitation. When a freezing line rides above a base line during precipitation, the bottom turns to rain.</p>
+      </div>
+      <div id="chart-toggles" class="flex gap-2"></div>
+    </div>
+    <div class="relative h-72 sm:h-[26rem] mt-3"><canvas id="freezeChart"></canvas></div>
+  </section>
+
+  <!-- Discussions -->
+  <section class="surface rounded-xl mt-3 p-4 sm:p-5">
+    <h2 class="font-extrabold text-[17px] tracking-tight">Forecaster discussions</h2>
+    <div id="tabs" class="seg inline-flex gap-1 mt-3 p-1 rounded-full" style="background:#EDF1F4">
+      <button data-tab="briefing" aria-pressed="true" class="px-4 py-1.5 rounded-full text-sm font-bold">Corridor call</button>
+      <button data-tab="BOI" aria-pressed="false" class="px-4 py-1.5 rounded-full text-sm font-bold">NWS Boise</button>
+      <button data-tab="PIH" aria-pressed="false" class="px-4 py-1.5 rounded-full text-sm font-bold">NWS Pocatello</button>
+    </div>
+    <div id="tab-body" class="text-[14px] leading-relaxed mt-3 rounded-lg p-4 max-h-[30rem] overflow-y-auto" style="background:#F6F8FA"></div>
+  </section>
+
+  <!-- SNOTEL -->
+  <section class="surface rounded-xl mt-3 p-4 sm:p-5">
+    <h2 class="font-extrabold text-[17px] tracking-tight">Telemetry</h2>
+    <p class="text-[13px] mt-0.5" style="color:#3D5469">Hourly SNOTEL sensors, observed — not modeled.</p>
+    <div class="overflow-x-auto -mx-1 px-1">
+      <table class="snotel w-full text-sm mt-2 tnum min-w-[560px]">
+        <thead>
+          <tr class="text-left text-[12px] font-bold" style="color:#3D5469">
+            <th class="font-bold">Station</th>
+            <th class="text-right font-bold">Depth</th>
+            <th class="text-right font-bold">Temp</th>
+            <th class="text-right font-bold">24h</th>
+            <th class="text-right font-bold">48h</th>
+            <th class="text-right font-bold">Density</th>
+          </tr>
+        </thead>
+        <tbody id="snotel"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="mt-8 flex flex-wrap justify-between gap-2 text-[13px]" style="color:#3D5469">
+    <p>USDA NRCS · NWS · Open-Meteo · Sawtooth Avalanche Center</p>
+    <p>Snowing Potatoes — Idaho snow, $0 infrastructure</p>
+  </footer>
+</div>
+<script src="app.js"></script>
+</body>
+</html>

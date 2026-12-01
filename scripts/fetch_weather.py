@@ -1,0 +1,457 @@
+#!/usr/bin/env python3
+"""Snowing Potatoes ETL pipeline: SNOTEL + NWS + Open-Meteo HRRR + AFD + SNFAC -> forecast.json.
+
+A single flaky sensor or API must never break the build: every fetch is wrapped
+in retry/timeout handling and degrades to nulls with an error note.
+"""
+
+from __future__ import annotations
+
+import json
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Optional
+
+import requests
+
+# ---------------------------------------------------------------- config ---
+
+USER_AGENT = "(snowing-potatoes-app, contact@snowingpotatoes.app)"
+AWDB_BASE = "https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data"
+OPEN_METEO = "https://api.open-meteo.com/v1/forecast"
+NWS_POINTS = "https://api.weather.gov/points/{lat},{lon}"
+AFD_LIST = "https://api.weather.gov/products/types/AFD/locations/{office}"
+AVY_URL = "https://api.avalanche.org/v2/public/products/map-layer/SNFAC"
+
+TIMEOUT = 25
+RETRIES = 3
+BACKOFF = 2.0
+
+M_TO_FT = 3.28084
+
+# To add Tamarack/Brundage later, append entries using SNOTEL #370 and #846.
+RESORTS: list[dict[str, Any]] = [
+    {
+        "id": "bogus",
+        "name": "Bogus Basin",
+        "base_ft": 6150,
+        "summit_ft": 7582,
+        "lat": 43.7647,
+        "lon": -116.1036,
+        "wfo": "BOI",
+        "snotel": [
+            {"triplet": "978:ID:SNTL", "label": "Bogus Basin (6,340 ft)"},
+            {"triplet": "637:ID:SNTL", "label": "Mores Creek Summit (6,100 ft)"},
+        ],
+        "avy_zones": [],  # no SNFAC coverage; Boise NF has no daily center product
+    },
+    {
+        "id": "soldier",
+        "name": "Soldier Mountain",
+        "base_ft": 5756,
+        "summit_ft": 7177,
+        "lat": 43.4836,
+        "lon": -114.8286,
+        "wfo": "BOI",
+        "snotel": [
+            {"triplet": "769:ID:SNTL", "label": "Soldier R.S. (5,740 ft)"},
+        ],
+        "avy_zones": ["Soldier & Wood River Valley Mtns"],
+    },
+    {
+        "id": "sunvalley",
+        "name": "Sun Valley (Baldy)",
+        "base_ft": 5750,
+        "summit_ft": 9150,
+        "lat": 43.6550,
+        "lon": -114.4092,
+        "wfo": "PIH",
+        "snotel": [
+            {"triplet": "895:ID:SNTL", "label": "Chocolate Gulch (6,310 ft)"},
+            {"triplet": "450:ID:SNTL", "label": "Dollarhide Summit (8,420 ft)"},
+            {"triplet": "490:ID:SNTL", "label": "Galena Summit (8,780 ft)"},
+        ],
+        "avy_zones": ["Galena Summit & Eastern Mtns", "Soldier & Wood River Valley Mtns"],
+    },
+]
+
+# ---------------------------------------------------------------- helpers ---
+
+def get_json(url: str, params: Optional[dict] = None, use_ua: bool = False) -> Any:
+    """GET with retries; raises RuntimeError after exhausting attempts."""
+    headers = {"User-Agent": USER_AGENT, "Accept": "application/json"} if use_ua else {}
+    last_err: Exception = RuntimeError("no attempts made")
+    for attempt in range(RETRIES):
+        try:
+            resp = requests.get(url, params=params, headers=headers, timeout=TIMEOUT)
+            resp.raise_for_status()
+            return resp.json()
+        except Exception as exc:  # noqa: BLE001 - network flakiness is expected
+            last_err = exc
+            if attempt < RETRIES - 1:
+                time.sleep(BACKOFF * (attempt + 1))
+    raise RuntimeError(f"GET {url} failed after {RETRIES} tries: {last_err}")
+
+
+def safe(fn, *args, **kwargs) -> tuple[Any, Optional[str]]:
+    """Run fn, returning (result, error_note). Never raises."""
+    try:
+        return fn(*args, **kwargs), None
+    except Exception as exc:  # noqa: BLE001
+        return None, str(exc)
+
+
+# ---------------------------------------------------------------- SNOTEL ---
+
+def fetch_snotel_station(triplet: str, begin: str, end: str) -> dict[str, list]:
+    payload = get_json(
+        AWDB_BASE,
+        params={
+            "stationTriplets": triplet,
+            "elements": "SNWD,WTEQ,TOBS,PREC",
+            "duration": "HOURLY",
+            "beginDate": begin,
+            "endDate": end,
+        },
+    )
+    series: dict[str, list] = {}
+    units: dict[str, str] = {}
+    for station in payload or []:
+        for block in station.get("data", []):
+            el = block.get("stationElement", {})
+            code = el.get("elementCode")
+            vals = [
+                {"t": v.get("date"), "v": v.get("value")}
+                for v in block.get("values", [])
+                if v.get("value") is not None
+            ]
+            if code:
+                series[code] = vals
+                units[code] = el.get("storedUnitCode", "")
+    series["_units"] = units  # type: ignore[assignment]
+    return series
+
+
+def value_at_or_before(series: list, target: datetime) -> Optional[float]:
+    """Latest value at or before target (series sorted ascending)."""
+    best = None
+    for pt in series:
+        try:
+            ts = datetime.strptime(pt["t"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+        except (ValueError, TypeError, KeyError):
+            continue
+        if ts <= target:
+            best = pt["v"]
+        else:
+            break
+    return best
+
+
+def summarize_station(triplet: str, label: str, begin: str, end: str, now: datetime) -> dict:
+    out: dict[str, Any] = {"triplet": triplet, "label": label, "error": None}
+    try:
+        s = fetch_snotel_station(triplet, begin, end)
+    except Exception as exc:  # noqa: BLE001
+        out["error"] = str(exc)
+        return out
+
+    snwd = s.get("SNWD", [])
+    wteq = s.get("WTEQ", [])
+    tobs = s.get("TOBS", [])
+    units = s.get("_units", {})
+
+    latest_depth = snwd[-1]["v"] if snwd else None
+    # TOBS is stored in degF at these stations, but convert defensively.
+    latest_temp_f = tobs[-1]["v"] if tobs else None
+    if latest_temp_f is not None and units.get("TOBS") == "degC":
+        latest_temp_f = round(latest_temp_f * 9 / 5 + 32, 1)
+
+    def delta(hours: int) -> Optional[float]:
+        if not snwd:
+            return None
+        then = value_at_or_before(snwd, now - timedelta(hours=hours))
+        cur = value_at_or_before(snwd, now)
+        if then is None or cur is None:
+            return None
+        d = round(cur - then, 1)
+        # Clamp sensor noise / settling: sub-0.5" changes read as 0.
+        if abs(d) < 0.5:
+            return 0.0
+        return d if d > 0 else 0.0
+
+    d24 = delta(24)
+    d48 = delta(48)
+
+    # New-snow density from SWE change over depth change.
+    density = None
+    if wteq and snwd and d24 and d24 >= 0.5:
+        w_then = value_at_or_before(wteq, now - timedelta(hours=24))
+        w_now = value_at_or_before(wteq, now)
+        if w_then is not None and w_now is not None and (w_now - w_then) > 0:
+            density = round((w_now - w_then) / d24 * 100, 1)
+
+    out.update(
+        {
+            "depth_in": latest_depth,
+            "temp_f": latest_temp_f,
+            "snow_24h_in": d24,
+            "snow_48h_in": d48,
+            "density_pct": density,
+        }
+    )
+    return out
+
+
+# ------------------------------------------------------------------ NWS ---
+
+def fetch_nws_point(lat: float, lon: float) -> dict:
+    meta = get_json(NWS_POINTS.format(lat=lat, lon=lon), use_ua=True)
+    props = meta.get("properties", {})
+
+    forecast, f_err = safe(get_json, props.get("forecast", ""), None, True)
+    griddata, g_err = safe(get_json, props.get("forecastGridData", ""), None, True)
+
+    periods = (forecast or {}).get("properties", {}).get("periods", []) if forecast else []
+
+    snow_48h = None
+    if periods:
+        total = 0.0
+        count = 0
+        for p in periods[:4]:  # ~48h of 12h periods
+            amt = (p.get("snowfallAmount") or {}).get("value")
+            if amt is not None:
+                total += amt / 25.4  # mm -> in
+                count += 1
+        snow_48h = round(total, 1) if count else None
+
+    return {
+        "office": props.get("cwa"),
+        "grid": f"{props.get('gridId')} {props.get('gridX')},{props.get('gridY')}",
+        "periods_48h": [
+            {
+                "name": p.get("name"),
+                "temp_f": p.get("temperature"),
+                "short": p.get("shortForecast"),
+                "snow_in": round((p.get("snowfallAmount") or {}).get("value", 0) / 25.4, 1)
+                if (p.get("snowfallAmount") or {}).get("value") is not None
+                else None,
+            }
+            for p in periods[:4]
+        ],
+        "snow_48h_in": snow_48h,
+        "grid_snowfall_mm": ((griddata or {}).get("properties", {}).get("snowfallAmount", {}) or {}).get("values")
+        if griddata
+        else None,
+        "errors": [e for e in (f_err, g_err) if e],
+    }
+
+
+# ------------------------------------------------------------ Open-Meteo ---
+
+def fetch_hrrr(lat: float, lon: float) -> dict:
+    data = get_json(
+        OPEN_METEO,
+        params={
+            "latitude": lat,
+            "longitude": lon,
+            "models": "ncep_hrrr_conus,ncep_nam_conus",
+            "hourly": "temperature_2m,precipitation,snowfall,freezing_level_height,"
+            "wind_speed_10m,wind_gusts_10m",
+            "forecast_days": 3,
+            "timezone": "America/Boise",
+        },
+    )
+    hourly = data.get("hourly", {})
+    times = hourly.get("time", [])
+    n = min(len(times), 72)
+
+    def series(var: str) -> list:
+        """HRRR first, NAM fallback; also handles single-model (unsuffixed) keys."""
+        hrrr = hourly.get(f"{var}_ncep_hrrr_conus") or []
+        nam = hourly.get(f"{var}_ncep_nam_conus") or []
+        plain = hourly.get(var) or []
+        out = []
+        for i in range(n):
+            v = hrrr[i] if i < len(hrrr) and hrrr[i] is not None else None
+            if v is None and i < len(nam):
+                v = nam[i]
+            if v is None and i < len(plain):
+                v = plain[i]
+            out.append(v)
+        return out
+
+    s_temp = series("temperature_2m")
+    s_precip = series("precipitation")
+    s_snow = series("snowfall")
+    s_fl = series("freezing_level_height")
+    s_wind = series("wind_speed_10m")
+    s_gust = series("wind_gusts_10m")
+
+    hours = []
+    for i in range(n):
+        fl_m = s_fl[i]
+        hours.append(
+            {
+                "t": times[i],
+                "temp_c": s_temp[i],
+                "precip_mm": s_precip[i],
+                "snow_cm": s_snow[i],
+                "freeze_ft": round(fl_m * M_TO_FT) if fl_m is not None else None,
+                "wind_kph": s_wind[i],
+                "gust_kph": s_gust[i],
+            }
+        )
+    snow_48 = sum((h["snow_cm"] or 0) for h in hours[:48]) / 2.54
+    freezes = [h["freeze_ft"] for h in hours[:48] if h["freeze_ft"] is not None]
+    return {
+        "hours": hours,
+        "snow_48h_in": round(snow_48, 1),
+        "freeze_48h_min_ft": min(freezes) if freezes else None,
+        "freeze_48h_max_ft": max(freezes) if freezes else None,
+    }
+
+
+# ---------------------------------------------------------------- AFD/avy ---
+
+def fetch_afd(office: str) -> dict:
+    listing = get_json(AFD_LIST.format(office=office), use_ua=True)
+    graph = listing.get("@graph", [])
+    if not graph:
+        raise RuntimeError(f"no AFD products for {office}")
+    product = get_json(graph[0]["@id"], use_ua=True)
+    return {
+        "office": office,
+        "issued": product.get("issuanceTime"),
+        "text": product.get("productText", ""),
+    }
+
+
+def fetch_avalanche() -> dict[str, dict]:
+    data = get_json(AVY_URL)
+    zones: dict[str, dict] = {}
+    for feat in data.get("features", []) or []:
+        props = feat.get("properties", {})
+        name = props.get("name")
+        if name:
+            zones[name] = {
+                "danger": props.get("danger"),
+                "danger_level": props.get("danger_level"),
+                "travel_advice": props.get("travel_advice"),
+                "link": props.get("link"),
+            }
+    return zones
+
+
+# ----------------------------------------------------------------- main ---
+
+def rain_snow_flag(base_ft: int, hours: list[dict]) -> dict:
+    """Flag mixed/rain risk when freezing level exceeds base+300 ft during QPF."""
+    threshold = base_ft + 300
+    wet_hours = [h for h in hours[:48] if (h.get("precip_mm") or 0) >= 0.25]
+    above = [h for h in wet_hours if (h.get("freeze_ft") or 0) > threshold]
+    if not wet_hours:
+        return {"level": "none", "detail": "No precipitation expected in 48h."}
+    if not above:
+        return {"level": "all-snow", "detail": "Freezing level stays below the base during precip."}
+    if len(above) == len(wet_hours):
+        return {
+            "level": "rain",
+            "detail": f"Freezing level above {threshold:,} ft for all {len(wet_hours)} precip hours — rain likely.",
+        }
+    return {
+        "level": "mixed",
+        "detail": f"Freezing level above {threshold:,} ft for {len(above)}/{len(wet_hours)} precip hours — mixed rain/snow risk.",
+    }
+
+
+def build_resort(cfg: dict, now: datetime, begin: str, end: str, avy: dict) -> dict:
+    snotel = [summarize_station(s["triplet"], s["label"], begin, end, now) for s in cfg["snotel"]]
+
+    # Primary station = first listed; corridor card aggregates depth/temp from it.
+    primary = snotel[0] if snotel else {}
+
+    nws, nws_err = safe(fetch_nws_point, cfg["lat"], cfg["lon"])
+    hrrr, hrrr_err = safe(fetch_hrrr, cfg["lat"], cfg["lon"])
+
+    hours = (hrrr or {}).get("hours", [])
+    flag = rain_snow_flag(cfg["base_ft"], hours) if hours else {"level": "unknown", "detail": "No model data."}
+
+    # 48h projected range: low/high across NWS + HRRR estimates.
+    estimates = [
+        e
+        for e in [(nws or {}).get("snow_48h_in"), (hrrr or {}).get("snow_48h_in")]
+        if e is not None
+    ]
+    proj = {"low_in": min(estimates), "high_in": max(estimates)} if estimates else {"low_in": None, "high_in": None}
+
+    def match_zone(want: str) -> Optional[dict]:
+        if want in avy:
+            return avy[want]
+        # Fallback: case-insensitive substring match against live zone names.
+        low = want.lower()
+        for name, val in avy.items():
+            if low in name.lower() or name.lower() in low:
+                return val
+        return None
+
+    return {
+        "id": cfg["id"],
+        "name": cfg["name"],
+        "base_ft": cfg["base_ft"],
+        "summit_ft": cfg["summit_ft"],
+        "lat": cfg["lat"],
+        "lon": cfg["lon"],
+        "snotel": snotel,
+        "current": {
+            "temp_f": primary.get("temp_f"),
+            "depth_in": primary.get("depth_in"),
+            "snow_24h_in": primary.get("snow_24h_in"),
+            "snow_48h_in": primary.get("snow_48h_in"),
+            "density_pct": primary.get("density_pct"),
+        },
+        "nws": nws or {"error": nws_err},
+        "hrrr": {"snow_48h_in": (hrrr or {}).get("snow_48h_in"),
+                 "freeze_48h_min_ft": (hrrr or {}).get("freeze_48h_min_ft"),
+                 "freeze_48h_max_ft": (hrrr or {}).get("freeze_48h_max_ft"),
+                 "hours": hours,
+                 "error": hrrr_err},
+        "projected_48h": proj,
+        "precip_flag": flag,
+        "avalanche": {z: match_zone(z) for z in cfg["avy_zones"]},
+    }
+
+
+def main() -> int:
+    out_path = Path(__file__).resolve().parent.parent / "public" / "data" / "forecast.json"
+    now = datetime.now(timezone.utc)
+    begin = (now - timedelta(hours=72)).strftime("%Y-%m-%d")
+    end = now.strftime("%Y-%m-%d")
+
+    avy, avy_err = safe(fetch_avalanche)
+    avy = avy or {}
+    afd_boi, boi_err = safe(fetch_afd, "BOI")
+    afd_pih, pih_err = safe(fetch_afd, "PIH")
+
+    resorts = [build_resort(cfg, now, begin, end, avy) for cfg in RESORTS]
+
+    payload = {
+        "generated_at_utc": now.isoformat(),
+        "resorts": resorts,
+        "afds": {
+            "BOI": afd_boi or {"office": "BOI", "error": boi_err},
+            "PIH": afd_pih or {"office": "PIH", "error": pih_err},
+        },
+        "avalanche_error": avy_err,
+        "briefing": None,  # filled by synthesize_briefing.py when a key is configured
+    }
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_text(json.dumps(payload, indent=2))
+    print(f"wrote {out_path} ({out_path.stat().st_size / 1024:.1f} KB)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
