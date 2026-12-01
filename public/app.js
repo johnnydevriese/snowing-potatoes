@@ -148,7 +148,7 @@ function renderChart() {
       plugins: { legend: { onClick: null, labels: { color: "#12212F", boxWidth: 22, boxHeight: 8, font: { size: 12, weight: "700" }, padding: 16,
         filter: (item) => DATA.resorts.some((r) => r.name === item.text) } } },
       scales: {
-        x: { ticks: { color: "#3D5469", maxTicksLimit: 12, font: { size: 11 } }, grid: { color: "#EDF1F4" } },
+        x: { ticks: { color: "#3D5469", maxTicksLimit: window.innerWidth < 640 ? 6 : 12, font: { size: 11 } }, grid: { color: "#EDF1F4" } },
         y: { title: { display: true, text: "feet", color: "#3D5469", font: { size: 11, weight: "700" } },
              ticks: { color: "#12212F", font: { size: 11 } }, grid: { color: "#E6ECF1" } },
         y1: { position: "right", title: { display: true, text: "mm", color: "#3D5469", font: { size: 11, weight: "700" } },
@@ -200,6 +200,11 @@ fetch("data/forecast.json")
     DATA = data;
     renderUpdated(); renderCards(); renderToggles(); renderChart(); renderTabs(); renderSnotel();
     setInterval(renderUpdated, 60000);
+    let rzT = null;
+    window.addEventListener("resize", () => {
+      clearTimeout(rzT);
+      rzT = setTimeout(() => { if (DATA) renderChart(); }, 250);
+    });
   })
   .catch((e) => {
     document.getElementById("updated").textContent = "Couldn't load data";
