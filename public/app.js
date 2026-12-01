@@ -61,7 +61,7 @@ function renderCards() {
       const color = AVY_BG[(a.danger || "").toLowerCase()] || "#8A99A8";
       const fgTxt = a.danger.toLowerCase() === "moderate" ? "#12212F" : "#fff";
       return `<a href="${a.link || "#"}" target="_blank" rel="noopener" title="${(a.travel_advice || "").replace(/"/g, "&quot;")}"
-        class="inline-block text-[12px] font-bold px-2 py-[3px] rounded-md" style="background:${color};color:${fgTxt}">${zone} · ${a.danger}</a>`;
+        class="inline-block text-[12px] font-bold px-2 py-[3px] rounded-md whitespace-nowrap" style="background:${color};color:${fgTxt}">${zone} · ${a.danger}</a>`;
     }).join("");
     return `
     <article class="surface rounded-xl p-5">
@@ -146,7 +146,7 @@ function renderChart() {
     options: {
       responsive: true, maintainAspectRatio: false,
       interaction: { mode: "index", intersect: false },
-      plugins: { legend: { onClick: null, labels: { color: "#12212F", boxWidth: 22, boxHeight: 8, font: { size: 12, weight: "700", family: '"IBM Plex Sans", sans-serif' }, padding: 16,
+      plugins: { legend: { onClick: null, labels: { color: "#12212F", boxWidth: 22, boxHeight: 8, font: { size: 12, weight: "700" }, padding: 16,
         filter: (item) => DATA.resorts.some((r) => r.name === item.text) } } },
       scales: {
         x: { ticks: { color: "#3D5469", maxTicksLimit: window.innerWidth < 640 ? 6 : 12, font: { size: 11 } }, grid: { color: "#EDF1F4" } },
