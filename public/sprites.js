@@ -140,88 +140,76 @@ window.SaddleSprites = (() => {
   }
 
   /* ---------------- Campfire intensity meter (12x12) ---------------- */
+  const HAT_BASE = [
+    "..............",
+    "..............",
+    "..............",
+    "....OOOOOO....",
+    "...OHTTTTHO...",
+    "...OHHHHHHO...",
+    "...OBBBBBBO...",
+    ".OOOHHHHHHOOO.",
+    "OTTTTTTTTTTTTO",
+    ".OOOOOOOOOOOO.",
+    "..............",
+    "..............",
+    "..............",
+    "..............",
+  ];
+  const snowOverlay = (pts) => {
+    const g = HAT_BASE.map((r) => r.split(""));
+    for (const [x, y, ch] of pts) {
+      if (g[y] && g[y][x] === ".") g[y][x] = ch;
+    }
+    return g.map((r) => r.join(""));
+  };
   const CAMPFIRE_FRAMES = {
-    off: [[
-      "            ", "            ", "            ", "            ",
-      "            ", "            ", "            ", "            ",
-      "     DD     ", "  DD    DD  ", "   DDDDDD   ", " DD  DD  DD ",
-    ]],
+    off: [HAT_BASE],
     low: [
-      [
-        "            ", "            ", "            ", "            ",
-        "            ", "            ", "            ", "     A      ",
-        "    RAR     ", "  LLRARRLL  ", "   LLLLLL   ", " LL  DD  LL ",
-      ],
-      [
-        "            ", "            ", "            ", "            ",
-        "            ", "            ", "            ", "      A     ",
-        "    RRA     ", "  LLRARRLL  ", "   LLLLLL   ", " LL  DD  LL ",
-      ],
+      snowOverlay([[2, 1, "S"], [11, 2, "S"], [1, 11, "S"]]),
+      snowOverlay([[2, 2, "S"], [11, 3, "S"], [1, 12, "S"]]),
     ],
     medium: [
-      [
-        "            ", "            ", "            ", "            ",
-        "            ", "     R      ", "    RAR     ", "   RAAAR    ",
-        "   RACAR    ", "  LLRARRLL  ", "   LLLLLL   ", " LL  DD  LL ",
-      ],
-      [
-        "            ", "            ", "            ", "            ",
-        "            ", "      R     ", "    RAR     ", "   RAACR    ",
-        "   RAAAR    ", "  LLRARRLL  ", "   LLLLLL   ", " LL  DD  LL ",
-      ],
+      snowOverlay([[2, 1, "S"], [11, 2, "S"], [0, 5, "S"], [13, 6, "S"], [3, 11, "S"], [10, 12, "S"]]),
+      snowOverlay([[1, 2, "S"], [10, 3, "S"], [0, 6, "S"], [13, 7, "S"], [4, 12, "S"], [11, 13, "S"]]),
     ],
     high: [
-      [
-        "            ", "            ", "        A   ", "            ",
-        "     R      ", "    RRA     ", "   RAAAR    ", "  RRACARR   ",
-        "  RACCACR   ", "  LLRARRLL  ", "   LLLLLL   ", " LL  DD  LL ",
-      ],
-      [
-        "            ", "        R   ", "            ", "      R     ",
-        "    RAR     ", "   RAAAR    ", "  RRACAR    ", "  RAACCAR   ",
-        "  RACCACR   ", "  LLRARRLL  ", "   LLLLLL   ", " LL  DD  LL ",
-      ],
+      snowOverlay([[1, 0, "S"], [6, 1, "S"], [12, 1, "S"], [0, 4, "S"], [13, 5, "S"], [2, 10, "S"], [7, 11, "S"], [11, 11, "S"], [4, 13, "S"], [9, 13, "S"]]),
+      snowOverlay([[2, 1, "S"], [7, 2, "S"], [11, 2, "S"], [0, 5, "S"], [13, 6, "S"], [1, 11, "S"], [6, 12, "S"], [12, 12, "S"], [3, 13, "S"], [10, 13, "S"]]),
     ],
     xhigh: [
-      [
-        "            ", "   A        ", "     R   A  ", "    RAR     ",
-        "   RAAAR    ", "  RRAAARR   ", "  RAACCAR   ", " RRAACCARR  ",
-        " RRACCCARR  ", "  LLRARRLL  ", "   LLLLLL   ", " LL  DD  LL ",
-      ],
-      [
-        "   R        ", "      R  R  ", "    RAR     ", "   RAAAR    ",
-        "  RRACARR   ", "  RAACCAR   ", " RRAACCARR  ", " RRACCCARR  ",
-        " RRAACCARR  ", "  LLRARRLL  ", "   LLLLLL   ", " LL  DD  LL ",
-      ],
+      snowOverlay([[1, 0, "S"], [5, 0, "G"], [9, 1, "S"], [13, 1, "S"], [0, 3, "S"], [13, 4, "G"], [1, 10, "S"], [5, 11, "G"], [9, 11, "S"], [12, 11, "S"], [3, 12, "S"], [7, 13, "S"], [11, 13, "G"]]),
+      snowOverlay([[2, 1, "S"], [6, 1, "G"], [10, 2, "S"], [12, 2, "S"], [0, 4, "S"], [13, 5, "G"], [2, 11, "S"], [6, 12, "G"], [10, 12, "S"], [13, 12, "S"], [4, 13, "S"], [8, 13, "S"], [12, 13, "G"]]),
     ],
     max: [
-      [
-        "  A   R  A  ", "     RAR    ", "    RAAAR   ", "   RRAAARR  ",
-        "  RRAACCAR  ", " RRAAACCARR ", " RRACCCCARR ", " RRACCCCARR ",
-        " RRAACCCARR ", "  LLRARRLL  ", "   LLLLLL   ", " LL  DD  LL ",
-      ],
-      [
-        "     R      ", " R  RAAAR A ", "   RRAACAR  ", "  RRAAACCAR ",
-        " RRAACCCARR ", " RRACCCCARR ", " RRACCCCARR ", " RRAACCCARR ",
-        " RRACCCCARR ", "  LLRARRLL  ", "   LLLLLL   ", " LL  DD  LL ",
-      ],
+      snowOverlay([[0, 0, "S"], [4, 0, "G"], [8, 0, "S"], [12, 0, "G"], [1, 2, "S"], [12, 2, "S"], [0, 4, "G"], [13, 5, "S"], [1, 10, "S"], [4, 11, "G"], [8, 11, "S"], [12, 11, "G"], [2, 12, "S"], [6, 13, "S"], [10, 13, "G"], [13, 13, "S"]]),
+      snowOverlay([[1, 1, "S"], [5, 1, "G"], [9, 1, "S"], [13, 1, "G"], [2, 2, "S"], [11, 2, "S"], [0, 5, "G"], [13, 6, "S"], [2, 11, "S"], [5, 12, "G"], [9, 12, "S"], [13, 12, "G"], [3, 13, "S"], [7, 13, "S"], [11, 13, "G"], [0, 13, "S"]]),
     ],
   };
+
   const FIRE_INTERVAL = { off: 0, low: 720, medium: 420, high: 290, xhigh: 220, max: 165 };
 
   function fireColors() {
     const cs = getComputedStyle(document.documentElement);
     const v = (n) => cs.getPropertyValue(n).trim();
-    return { L: v("--saddle"), D: v("--ink-muted"), R: v("--red"), A: v("--amber"), C: "#fff4d4" };
+    const dark = isDark();
+    return {
+      O: dark ? "#17110e" : "#362924",
+      H: v("--saddle") || (dark ? "#b08968" : "#8c6b4f"),
+      T: dark ? "#e4c398" : "#cfa87a",
+      B: v("--amber") || "#d4a23a",
+      S: dark ? "#e0f2fe" : "#0284c7",
+      G: dark ? "#fcecb0" : "#d4a23a",
+    };
   }
 
-  function startFire(canvas, level = "off", cssSize = 18) {
+  function startFire(canvas, level = "off", cssSize = 24) {
     const frames = CAMPFIRE_FRAMES[level] || CAMPFIRE_FRAMES.off;
     let i = 0;
     const paint = () => {
       canvas.style.width = cssSize + "px";
       const pal = fireColors();
-      drawCells(canvas, frames[i % frames.length], (ch) => pal[ch] || null, cssSize / 12, 0.9);
+      drawCells(canvas, frames[i % frames.length], (ch) => pal[ch] || null, cssSize / 14, 0.92);
     };
     paint();
     const ms = FIRE_INTERVAL[level] || 0;
