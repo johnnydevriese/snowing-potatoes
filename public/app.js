@@ -12,7 +12,7 @@ const FLAG_BADGE = {
   unknown: ["plain", "Unknown"],
 };
 const FIRE_LEVELS = [
-  [0, "off", "Unlit"], [2, "low", "Embers"], [6, "medium", "Campfire"],
+  [0, "off", "Clear"], [2, "low", "Embers"], [6, "medium", "Campfire"],
   [10, "high", "Bonfire"], [16, "xhigh", "Wildfire"], [Infinity, "max", "Inferno"],
 ];
 const RIDGE_LO = 5000, RIDGE_HI = 9500;
