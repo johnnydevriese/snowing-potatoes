@@ -201,7 +201,97 @@ def summarize_station(triplet: str, label: str, begin: str, end: str, now: datet
             "density_pct": density,
         }
     )
+    try:
+        out["history"] = summarize_snotel_history(triplet, now)
+    except Exception:  # noqa: BLE001
+        out["history"] = None
     return out
+
+
+_HISTORY_CACHE_PATH = Path(__file__).resolve().parent.parent / "public" / "data" / "snotel_history.json"
+_HISTORY_CACHE: Optional[dict[str, Any]] = None
+
+
+def _load_history_cache() -> dict[str, Any]:
+    global _HISTORY_CACHE
+    if _HISTORY_CACHE is None:
+        if _HISTORY_CACHE_PATH.exists():
+            try:
+                _HISTORY_CACHE = json.loads(_HISTORY_CACHE_PATH.read_text(encoding="utf-8"))
+            except Exception:  # noqa: BLE001
+                _HISTORY_CACHE = {}
+        else:
+            _HISTORY_CACHE = {}
+    return _HISTORY_CACHE
+
+
+def _save_history_cache(cache: dict[str, Any]) -> None:
+    _HISTORY_CACHE_PATH.parent.mkdir(parents=True, exist_ok=True)
+    _HISTORY_CACHE_PATH.write_text(json.dumps(cache, indent=2), encoding="utf-8")
+
+
+def summarize_snotel_history(triplet: str, now: datetime) -> dict[str, Any]:
+    """Compute 1Y, 5Y avg, 10Y avg, and all-time best SNWD for today's month/day."""
+    today_key = now.strftime("%Y-%m-%d")
+    cache = _load_history_cache()
+    cached = cache.get(triplet)
+    if cached and cached.get("as_of") == today_key and "stats" in cached:
+        return cached["stats"]
+
+    end_date = (now - timedelta(days=1)).strftime("%Y-%m-%d")
+    payload = get_json(
+        AWDB_BASE,
+        params={
+            "stationTriplets": triplet,
+            "elements": "SNWD",
+            "duration": "DAILY",
+            "beginDate": "1980-01-01",
+            "endDate": end_date,
+        },
+    )
+
+    target_m = now.month
+    target_d = 28 if (now.month == 2 and now.day == 29) else now.day
+    by_year: dict[int, float] = {}
+
+    for station in payload or []:
+        for block in station.get("data", []):
+            if block.get("stationElement", {}).get("elementCode") != "SNWD":
+                continue
+            for v in block.get("values", []):
+                val = v.get("value")
+                d_str = v.get("date", "")
+                if val is None or len(d_str) < 10:
+                    continue
+                try:
+                    yr = int(d_str[0:4])
+                    mo = int(d_str[5:7])
+                    dy = int(d_str[8:10])
+                except ValueError:
+                    continue
+                if yr < now.year and mo == target_m and dy == target_d:
+                    by_year[yr] = float(val)
+
+    y1 = by_year.get(now.year - 1)
+    vals_5 = [by_year[y] for y in range(now.year - 5, now.year) if y in by_year]
+    vals_10 = [by_year[y] for y in range(now.year - 10, now.year) if y in by_year]
+    avg_5y = round(sum(vals_5) / len(vals_5), 1) if vals_5 else None
+    avg_10y = round(sum(vals_10) / len(vals_10), 1) if vals_10 else None
+
+    best = None
+    if by_year:
+        best_yr = max(by_year, key=lambda y: (by_year[y], y))
+        best = {"in": round(by_year[best_yr], 1), "year": best_yr}
+
+    stats = {
+        "y1_in": round(y1, 1) if y1 is not None else None,
+        "avg_5y_in": avg_5y,
+        "avg_10y_in": avg_10y,
+        "best": best,
+    }
+    cache[triplet] = {"as_of": today_key, "stats": stats}
+    _save_history_cache(cache)
+    return stats
 
 
 # ------------------------------------------------------------------ NWS ---

@@ -263,9 +263,12 @@ function renderTabs() {
 }
 
 function renderSnotel() {
+  const fmtBest = (b) => (b && b.in != null ? `${b.in}″ <span class="station-id">(${b.year})</span>` : "—");
   document.getElementById("snotel").innerHTML = DATA.resorts.map((r) => `
-    <tr class="group"><td colspan="6" style="color:${resortColor(r.id)}">${r.name}</td></tr>
-    ${r.snotel.map((s) => `
+    <tr class="group"><td colspan="10" style="color:${resortColor(r.id)}">${r.name}</td></tr>
+    ${r.snotel.map((s) => {
+      const h = s.history || {};
+      return `
     <tr class="data">
       <td><strong>${s.label}</strong> <span class="station-id mono">#${s.triplet.split(":")[0]}</span>
         ${s.error ? `<span class="err" style="display:block">Sensor error</span>` : ""}</td>
@@ -274,7 +277,12 @@ function renderSnotel() {
       <td class="r mono"><strong>${fmt(s.snow_24h_in, "″")}</strong></td>
       <td class="r mono"><strong>${fmt(s.snow_48h_in, "″")}</strong></td>
       <td class="r mono">${snowWord(s.density_pct)}</td>
-    </tr>`).join("")}`).join("");
+      <td class="r mono">${fmt(h.y1_in, "″")}</td>
+      <td class="r mono">${fmt(h.avg_5y_in, "″")}</td>
+      <td class="r mono">${fmt(h.avg_10y_in, "″")}</td>
+      <td class="r mono">${fmtBest(h.best)}</td>
+    </tr>`;
+    }).join("")}`).join("");
 }
 
 function renderAll() {
