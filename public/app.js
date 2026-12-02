@@ -182,14 +182,14 @@ function renderCards() {
     const samples = (RIDGES && RIDGES[r.id] && RIDGES[r.id].samples) || syntheticProfile(r.id, r.base_ft, r.summit_ft);
     const [fireLevel, fireLabel] = fireFor(r.projected_48h.high_in);
     const avy = Object.entries(r.avalanche || {}).map(([zone, a]) => avyBadge(zone, a)).join("");
+    const showFlag = r.precip_flag && r.precip_flag.level !== "dry" && r.precip_flag.level !== "unknown";
     return `
     <article class="resort-card${hit ? " powder-hit" : ""}">
       <div class="resort-head">
         <h3 class="resort-name"><span class="resort-dot" style="background:${resortColor(r.id)}"></span>${r.name}</h3>
         ${hit ? `<span class="powder-tag"><canvas data-pow-badge="${thresh >= 12 ? "big" : "pow"}" width="12" height="12" aria-hidden="true"></canvas>POWDER</span>` : ""}
-        <span class="badge ${badgeCls}"><span class="bdot"></span>${badgeLabel}</span>
+        ${showFlag ? `<span class="badge ${badgeCls}"><span class="bdot"></span>${badgeLabel}</span>` : ""}
       </div>
-      <p class="resort-elev">Base ${r.base_ft.toLocaleString()}′ · Summit ${r.summit_ft.toLocaleString()}′</p>
       ${ridgeSVG(r, samples, fl)}
       <div class="hero-row">
         <div>
@@ -204,11 +204,9 @@ function renderCards() {
         </dl>
       </div>
       <ul class="ledger tnum">
+        <li><span class="k">Next 48h</span><span class="v" style="display:inline-flex;align-items:center;gap:6px"><canvas data-fire="${fireLevel}" width="14" height="14" aria-hidden="true"></canvas>${fmt(r.projected_48h.low_in, "″")} – ${fmt(r.projected_48h.high_in, "″")}</span></li>
         <li><span class="k">Snow quality</span><span class="v">${snowWord(c.density_pct)}</span></li>
-        <li><span class="k">Projected 48h</span><span class="v">${fmt(r.projected_48h.low_in, "″")} – ${fmt(r.projected_48h.high_in, "″")}</span></li>
-        <li><span class="k">Freezing level</span><span class="v"><span style="color:${freezeVar(h.freeze_48h_min_ft, r.base_ft, r.summit_ft)}">${h.freeze_48h_min_ft?.toLocaleString() ?? "—"}</span> – <span style="color:${freezeVar(h.freeze_48h_max_ft, r.base_ft, r.summit_ft)}">${h.freeze_48h_max_ft?.toLocaleString() ?? "—"}′</span></span></li>
       </ul>
-      <div class="fire-row"><canvas data-fire="${fireLevel}" width="12" height="12" aria-hidden="true"></canvas><span>Storm · ${fireLabel}</span></div>
       ${avy ? `<div class="avy-row">${avy}</div>` : ""}
     </article>`;
   }).join("");
