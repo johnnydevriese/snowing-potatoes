@@ -225,6 +225,8 @@ footer.site {
   font: 400 11px var(--mono); color: var(--faint);
 }
 footer.site p { margin: 0; }
+footer.site a { color: inherit; text-decoration: none; border-bottom: 1px solid var(--line-strong); }
+footer.site a:hover { color: var(--ink); border-bottom-color: var(--ink-muted); }
 @media (prefers-reduced-motion: reduce) {
   .status-dot.working { animation: none; }
 }
@@ -310,8 +312,8 @@ footer.site p { margin: 0; }
   </main>
 
   <footer class="site">
-    <p>USDA NRCS · NWS · Open-Meteo · Sawtooth Avalanche Center · USGS 3DEP</p>
-    <p>SNOWING POTATOES — IDAHO SNOW, $0 INFRASTRUCTURE</p>
+    <p>Sources: <a href="https://wcc.sc.egov.usda.gov/nwcc/tabget" target="_blank" rel="noopener">USDA NRCS</a> · <a href="https://www.weather.gov/" target="_blank" rel="noopener">NWS</a> · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> · <a href="https://www.sawtoothavalanche.com/" target="_blank" rel="noopener">Sawtooth Avalanche Center</a> · <a href="https://www.usgs.gov/3d-elevation-program" target="_blank" rel="noopener">USGS 3DEP</a></p>
+    <p><a href="https://github.com/johnnydevriese/snowing-potatoes" target="_blank" rel="noopener">SNOWING POTATOES</a> · IDAHO SNOW, $0 INFRASTRUCTURE</p>
   </footer>
 </div>
 <script src="sprites.js"></script>
