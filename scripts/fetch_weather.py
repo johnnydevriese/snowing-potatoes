@@ -163,6 +163,7 @@ def summarize_station(triplet: str, label: str, begin: str, end: str, now: datet
     units = s.get("_units", {})
 
     latest_depth = snwd[-1]["v"] if snwd else None
+    latest_swe = wteq[-1]["v"] if wteq else None
     # TOBS is stored in degF at these stations, but convert defensively.
     latest_temp_f = tobs[-1]["v"] if tobs else None
     if latest_temp_f is not None and units.get("TOBS") == "degC":
@@ -186,19 +187,24 @@ def summarize_station(triplet: str, label: str, begin: str, end: str, now: datet
 
     # New-snow density from SWE change over depth change.
     density = None
+    slr = None
     if wteq and snwd and d24 and d24 >= 0.5:
         w_then = value_at_or_before(wteq, now - timedelta(hours=24))
         w_now = value_at_or_before(wteq, now)
         if w_then is not None and w_now is not None and (w_now - w_then) > 0:
-            density = round((w_now - w_then) / d24 * 100, 1)
+            swe_delta = w_now - w_then
+            density = round(swe_delta / d24 * 100, 1)
+            slr = round(d24 / swe_delta, 1)
 
     out.update(
         {
             "depth_in": latest_depth,
+            "swe_in": latest_swe,
             "temp_f": latest_temp_f,
             "snow_24h_in": d24,
             "snow_48h_in": d48,
             "density_pct": density,
+            "slr": slr,
         }
     )
     try:

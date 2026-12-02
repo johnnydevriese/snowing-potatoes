@@ -230,5 +230,68 @@ window.SaddleSprites = (() => {
     return () => clearInterval(t);
   }
 
-  return { initEmblem, startHorse, startFire, isDark, onThemeChange, REDUCED };
+  /* ---------------- Powder Star / Snowflake Badge (12x12) ---------------- */
+  const POWDER_STAR = [
+    ".....YY.....",
+    "....YGGY....",
+    "..Y.YGGY.Y..",
+    "..YYGGGGYY..",
+    "Y..GGGGGG..Y",
+    "YYGGGCCGGGYY",
+    "YYGGGCCGGGYY",
+    "Y..GGGGGG..Y",
+    "..YYGGGGYY..",
+    "..Y.YGGY.Y..",
+    "....YGGY....",
+    ".....YY.....",
+  ];
+
+  function drawPowderBadge(canvas, tier = "pow", cssSize = 20) {
+    const dark = isDark();
+    const pal = tier === "big"
+      ? { Y: dark ? "#fcecb0" : "#b87a14", G: dark ? "#e2b65a" : "#d4a23a", C: dark ? "#ffffff" : "#fff4d4" }
+      : { Y: dark ? "#93c5fd" : "#2563eb", G: dark ? "#60a5fa" : "#3b82f6", C: dark ? "#e0f2fe" : "#dbeafe" };
+    canvas.style.width = cssSize + "px";
+    drawCells(canvas, POWDER_STAR, (ch) => pal[ch] || null, cssSize / 12, 0.92);
+  }
+
+  /* ---------------- Snow Quality Crystal (10x10) ---------------- */
+  const CRYSTAL_GRID = [
+    "....CC....",
+    ".C..CC..C.",
+    "..CCCCCC..",
+    "...CCCC...",
+    "CCCCCCCCCC",
+    "CCCCCCCCCC",
+    "...CCCC...",
+    "..CCCCCC..",
+    ".C..CC..C.",
+    "....CC....",
+  ];
+
+  const DROPLET_GRID = [
+    "....CC....",
+    "....CC....",
+    "...CCCC...",
+    "...CCCC...",
+    "..CCCCCC..",
+    "..CCCCCC..",
+    ".CCCCCCCC.",
+    ".CCCCCCCC.",
+    "..CCCCCC..",
+    "...CCCC...",
+  ];
+
+  function drawCrystal(canvas, quality = "pack", cssSize = 12) {
+    const dark = isDark();
+    const color =
+      quality === "blower" ? (dark ? "#7dd3fc" : "#0284c7")
+      : quality === "wet" ? (dark ? "#94a3b8" : "#475569")
+      : (dark ? "#60a5fa" : "#2563eb");
+    const grid = quality === "wet" ? DROPLET_GRID : CRYSTAL_GRID;
+    canvas.style.width = cssSize + "px";
+    drawCells(canvas, grid, (ch) => (ch === "C" ? color : null), cssSize / 10, 0.9);
+  }
+
+  return { initEmblem, startHorse, startFire, drawPowderBadge, drawCrystal, isDark, onThemeChange, REDUCED };
 })();

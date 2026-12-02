@@ -136,10 +136,46 @@ function renderUpdated() {
   document.getElementById("statusDot").className = "status-dot " + (mins < 180 ? "ok" : mins < 720 ? "stale" : "bad");
 }
 
+function getPowderThreshold() {
+  return Number(localStorage.getItem("powderThreshold") || 6);
+}
+
+function isPowderHit(s24, s48, thresh = getPowderThreshold()) {
+  return (s24 != null && s24 >= thresh) || (s48 != null && s48 >= thresh);
+}
+
+function renderPowderBanner() {
+  const thresh = getPowderThreshold();
+  document.querySelectorAll("#thresholdBar .btn").forEach((b) => {
+    const active = Number(b.dataset.thresh) === thresh;
+    b.classList.toggle("btn-primary", active);
+    b.setAttribute("aria-pressed", String(active));
+  });
+
+  const hits = DATA.resorts.filter((r) => {
+    const c = r.current || {};
+    const p48 = r.projected_48h || {};
+    return isPowderHit(c.snow_24h_in, c.snow_48h_in, thresh) || isPowderHit(null, p48.high_in, thresh);
+  });
+
+  const banner = document.getElementById("powderBanner");
+  if (!hits.length) {
+    banner.hidden = true;
+    return;
+  }
+  banner.hidden = false;
+  const names = hits.map((r) => r.name).join(", ");
+  document.getElementById("powderBannerText").innerHTML =
+    `<span class="mono">POWDER DAY (${thresh}″+)</span> — ${names}`;
+  SPR.drawPowderBadge(document.getElementById("powderBannerIcon"), thresh >= 12 ? "big" : "pow", 20);
+}
+
 function renderCards() {
   stopFires.splice(0).forEach((stop) => stop());
+  const thresh = getPowderThreshold();
   document.getElementById("cards").innerHTML = DATA.resorts.map((r) => {
     const c = r.current, h = r.hrrr;
+    const hit = isPowderHit(c.snow_24h_in, c.snow_48h_in, thresh) || isPowderHit(null, r.projected_48h?.high_in, thresh);
     const [badgeCls, badgeLabel] = FLAG_BADGE[r.precip_flag.level] || FLAG_BADGE.unknown;
     const gust = maxGust(h.hours || []);
     const fl = currentFreeze(h.hours || []);
@@ -147,9 +183,10 @@ function renderCards() {
     const [fireLevel, fireLabel] = fireFor(r.projected_48h.high_in);
     const avy = Object.entries(r.avalanche || {}).map(([zone, a]) => avyBadge(zone, a)).join("");
     return `
-    <article class="resort-card">
+    <article class="resort-card${hit ? " powder-hit" : ""}">
       <div class="resort-head">
         <h3 class="resort-name"><span class="resort-dot" style="background:${resortColor(r.id)}"></span>${r.name}</h3>
+        ${hit ? `<span class="powder-tag"><canvas data-pow-badge="${thresh >= 12 ? "big" : "pow"}" width="12" height="12" aria-hidden="true"></canvas>POWDER</span>` : ""}
         <span class="badge ${badgeCls}"><span class="bdot"></span>${badgeLabel}</span>
       </div>
       <p class="resort-elev">Base ${r.base_ft.toLocaleString()}′ · Summit ${r.summit_ft.toLocaleString()}′</p>
@@ -176,6 +213,7 @@ function renderCards() {
     </article>`;
   }).join("");
   document.querySelectorAll("[data-fire]").forEach((cv) => stopFires.push(SPR.startFire(cv, cv.dataset.fire)));
+  document.querySelectorAll("[data-pow-badge]").forEach((cv) => SPR.drawPowderBadge(cv, cv.dataset.powBadge, 14));
 }
 
 function renderToggles() {
@@ -263,31 +301,59 @@ function renderTabs() {
 }
 
 function renderSnotel() {
+  const thresh = getPowderThreshold();
   const fmtBest = (b) => (b && b.in != null ? `${b.in}″ <span class="station-id">(${b.year})</span>` : "—");
+  const fmtNorm = (depth, avg10) => {
+    if (depth == null || !avg10 || avg10 <= 0) return "—";
+    const pct = Math.round((depth / avg10) * 100);
+    const cls = pct >= 110 ? "pill-good" : pct >= 85 ? "pill-mid" : "pill-low";
+    return `<span class="pill ${cls}">${pct}%</span>`;
+  };
+  const fmtDensity = (s) => {
+    const word = snowWord(s.density_pct);
+    if (s.slr == null) return word;
+    const q = s.slr >= 15 ? "blower" : s.slr <= 9 ? "wet" : "pack";
+    return `<span class="crystal-cell"><canvas data-crystal="${q}" width="10" height="10" aria-hidden="true"></canvas><span>${s.slr}:1 ${word}</span></span>`;
+  };
   document.getElementById("snotel").innerHTML = DATA.resorts.map((r) => `
-    <tr class="group"><td colspan="10" style="color:${resortColor(r.id)}">${r.name}</td></tr>
+    <tr class="group"><td colspan="12" style="color:${resortColor(r.id)}">${r.name}</td></tr>
     ${r.snotel.map((s) => {
       const h = s.history || {};
+      const hit = isPowderHit(s.snow_24h_in, s.snow_48h_in, thresh);
       return `
-    <tr class="data">
+    <tr class="data${hit ? " powder-hit" : ""}">
       <td><strong>${s.label}</strong> <span class="station-id mono">#${s.triplet.split(":")[0]}</span>
         ${s.error ? `<span class="err" style="display:block">Sensor error</span>` : ""}</td>
       <td class="r mono"><strong>${fmt(s.depth_in, "″")}</strong></td>
+      <td class="r mono">${fmt(s.swe_in, "″")}</td>
       <td class="r mono">${fmt(s.temp_f, "°F")}</td>
       <td class="r mono"><strong>${fmt(s.snow_24h_in, "″")}</strong></td>
       <td class="r mono"><strong>${fmt(s.snow_48h_in, "″")}</strong></td>
-      <td class="r mono">${snowWord(s.density_pct)}</td>
+      <td class="r mono">${fmtDensity(s)}</td>
       <td class="r mono">${fmt(h.y1_in, "″")}</td>
       <td class="r mono">${fmt(h.avg_5y_in, "″")}</td>
       <td class="r mono">${fmt(h.avg_10y_in, "″")}</td>
+      <td class="r mono">${fmtNorm(s.depth_in, h.avg_10y_in)}</td>
       <td class="r mono">${fmtBest(h.best)}</td>
     </tr>`;
     }).join("")}`).join("");
+  document.querySelectorAll("[data-crystal]").forEach((cv) => SPR.drawCrystal(cv, cv.dataset.crystal, 12));
 }
 
 function renderAll() {
-  renderUpdated(); renderCards(); renderToggles(); renderChart(); renderTabs(); renderSnotel();
+  renderUpdated(); renderPowderBanner(); renderCards(); renderToggles(); renderChart(); renderTabs(); renderSnotel();
 }
+
+document.querySelectorAll("#thresholdBar .btn").forEach((b) => {
+  b.addEventListener("click", () => {
+    localStorage.setItem("powderThreshold", b.dataset.thresh);
+    if (DATA) {
+      renderPowderBanner();
+      renderCards();
+      renderSnotel();
+    }
+  });
+});
 
 SPR.initEmblem(document.getElementById("emblem"), document.getElementById("brandLockup"));
 const stopHorse = SPR.startHorse(document.getElementById("horse"));
