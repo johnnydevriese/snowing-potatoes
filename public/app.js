@@ -102,13 +102,10 @@ function ridgeSVG(r, samples, freezeFt) {
     const yFl = T + (1 - (Math.min(RIDGE_HI, Math.max(RIDGE_LO, freezeFt)) - RIDGE_LO) / (RIDGE_HI - RIDGE_LO)) * ph;
     const [line, bg, ink, bd] = flTheme(freezeFt, r.base_ft, r.summit_ft);
     const label = `Freeze ${Math.round(freezeFt).toLocaleString()}'`;
-    const pillW = label.length * 6.2 + 14, pillH = 17;
-    const px = L + pw - pillW - 4, py = Math.min(Math.max(yFl - pillH / 2, T), T + ph - pillH);
     overlay =
-      `<rect x="${L}" y="${T}" width="${pw}" height="${Math.max(0, yFl - T).toFixed(1)}" style="fill:var(--denim-line)" opacity="0.22" clip-path="url(#ridge-c-${r.id})"/>` +
-      `<line x1="${L}" y1="${yFl.toFixed(1)}" x2="${L + pw}" y2="${yFl.toFixed(1)}" style="stroke:${line}" stroke-width="1.5" stroke-dasharray="5 4"/>` +
-      `<rect x="${px.toFixed(1)}" y="${py.toFixed(1)}" width="${pillW.toFixed(1)}" height="${pillH}" rx="8" style="fill:${bg};stroke:${bd}" stroke-width="1"/>` +
-      `<text x="${(px + 7).toFixed(1)}" y="${(py + 12).toFixed(1)}" font-size="9.5" font-weight="bold" style="fill:${ink}" font-family="Courier Prime,monospace">${label}</text>`;
+      `<rect x="${L}" y="${T}" width="${pw}" height="${Math.max(0, yFl - T).toFixed(1)}" style="fill:var(--denim-line)" opacity="0.16" clip-path="url(#ridge-c-${r.id})"/>` +
+      `<line x1="${L}" y1="${yFl.toFixed(1)}" x2="${L + pw}" y2="${yFl.toFixed(1)}" style="stroke:${line}" stroke-width="1" stroke-dasharray="3 3"/>` +
+      `<text x="${(L + pw - 2).toFixed(1)}" y="${Math.max(T + 9, yFl - 4).toFixed(1)}" text-anchor="end" font-size="9.5" style="fill:${line}" font-family="Courier Prime,monospace">${label}</text>`;
   }
   return `<svg viewBox="0 0 ${W} ${H}" class="ridge" role="img" aria-label="${r.name} elevation profile">
     <defs><clipPath id="ridge-c-${r.id}"><path d="${fill}"/></clipPath></defs>
@@ -304,8 +301,9 @@ function renderSnotel() {
   const fmtNorm = (depth, avg10) => {
     if (depth == null || !avg10 || avg10 <= 0) return "—";
     const pct = Math.round((depth / avg10) * 100);
-    const cls = pct >= 110 ? "pill-good" : pct >= 85 ? "pill-mid" : "pill-low";
-    return `<span class="pill ${cls}">${pct}%</span>`;
+    const w = Math.min(100, Math.max(4, Math.round((pct / 150) * 100)));
+    const cls = pct >= 110 ? "norm-good" : pct >= 85 ? "norm-mid" : "norm-low";
+    return `<span class="norm-cell ${cls}"><span class="norm-bar"><span class="norm-fill" style="width:${w}%"></span></span><span>${pct}%</span></span>`;
   };
   const fmtDensity = (s) => {
     const word = snowWord(s.density_pct);

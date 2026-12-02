@@ -201,20 +201,22 @@ table.telemetry .err { color: var(--red); font-size: 11px; font-family: var(--fo
 .threshold-bar { display: flex; align-items: center; gap: 6px; font: 600 11px var(--mono); color: var(--faint); }
 .threshold-bar .btn { padding: 3px 8px; font-size: 11px; }
 .powder-banner {
-  display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 14px;
-  border-radius: 8px; border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
-  background: color-mix(in srgb, var(--amber) 10%, transparent);
-  font: 600 13px var(--font);
+  display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 6px 0 6px 12px;
+  border-left: 2px solid var(--amber);
+  font: 500 13px var(--font);
 }
 .powder-banner[hidden] { display: none; }
 .powder-banner .mono { font: 700 12px var(--mono); }
 .card.powder-hit { border-color: color-mix(in srgb, var(--amber) 60%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--amber) 25%, transparent); }
 .powder-tag { display: inline-flex; align-items: center; gap: 5px; font: 700 10.5px var(--mono); letter-spacing: 0.5px; text-transform: uppercase; color: var(--amber); }
 tr.data.powder-hit { background: color-mix(in srgb, var(--amber) 7%, transparent); }
-.pill { display: inline-block; padding: 1px 6px; border-radius: 999px; font: 700 11px var(--mono); }
-.pill-good { background: color-mix(in srgb, var(--green, #16a34a) 16%, transparent); color: var(--green, #16a34a); }
-.pill-mid { background: color-mix(in srgb, var(--ink-muted) 14%, transparent); color: var(--ink-muted); }
-.pill-low { background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amber); }
+.norm-cell { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; font: 500 12px var(--mono); }
+.norm-bar { position: relative; width: 28px; height: 4px; background: var(--line-strong); border-radius: 1px; overflow: hidden; }
+.norm-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink-muted); }
+.norm-good .norm-fill { background: var(--green, #16a34a); }
+.norm-good { color: var(--green, #16a34a); }
+.norm-low .norm-fill { background: var(--amber); }
+.norm-low { color: var(--amber); }
 .crystal-cell { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; }
 /* Footer */
 footer.site {
