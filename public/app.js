@@ -101,7 +101,7 @@ function ridgeSVG(r, samples, freezeFt) {
   if (freezeFt !== null) {
     const yFl = T + (1 - (Math.min(RIDGE_HI, Math.max(RIDGE_LO, freezeFt)) - RIDGE_LO) / (RIDGE_HI - RIDGE_LO)) * ph;
     const [line, bg, ink, bd] = flTheme(freezeFt, r.base_ft, r.summit_ft);
-    const label = `FL ${Math.round(freezeFt).toLocaleString()}'`;
+    const label = `Freeze ${Math.round(freezeFt).toLocaleString()}'`;
     const pillW = label.length * 6.2 + 14, pillH = 17;
     const px = L + pw - pillW - 4, py = Math.min(Math.max(yFl - pillH / 2, T), T + ph - pillH);
     overlay =
