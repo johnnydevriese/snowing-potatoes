@@ -1,8 +1,8 @@
 /* Snowing Potatoes — Saddle-Shop UI. Data: forecast.json + ridges.json, no build step. */
 const SPR = window.SaddleSprites;
 const RESORT_INK = {
-  light: { bogus: "#4a6688", soldier: "#4f6d5a", sunvalley: "#c1493a" },
-  dark: { bogus: "#9db1cb", soldier: "#9db083", sunvalley: "#e07a6a" },
+  light: { bogus: "#4a6688", brundage: "#4f6d5a", tamarack: "#b87a14", sunvalley: "#c1493a" },
+  dark: { bogus: "#9db1cb", brundage: "#9db083", tamarack: "#e2b65a", sunvalley: "#e07a6a" },
 };
 const FLAG_BADGE = {
   "all-snow": ["sage", "All snow"],
@@ -18,7 +18,7 @@ const FIRE_LEVELS = [
 const RIDGE_LO = 5000, RIDGE_HI = 9500;
 
 let DATA = null, RIDGES = null, chart = null;
-const activeResorts = new Set(["bogus", "soldier", "sunvalley"]);
+const activeResorts = new Set(["bogus", "brundage", "tamarack", "sunvalley"]);
 const stopFires = [];
 const resortColor = (id) => RESORT_INK[SPR.isDark() ? "dark" : "light"][id];
 const fmt = (v, s = "") => (v === null || v === undefined ? "—" : `${v}${s}`);

@@ -48,17 +48,30 @@ RESORTS: list[dict[str, Any]] = [
         "avy_zones": [],  # no SNFAC coverage; Boise NF has no daily center product
     },
     {
-        "id": "soldier",
-        "name": "Soldier Mountain",
-        "base_ft": 5756,
-        "summit_ft": 7177,
-        "lat": 43.4836,
-        "lon": -114.8286,
+        "id": "brundage",
+        "name": "Brundage Mountain",
+        "base_ft": 5840,
+        "summit_ft": 7640,
+        "lat": 45.0044,
+        "lon": -116.1544,
         "wfo": "BOI",
         "snotel": [
-            {"triplet": "769:ID:SNTL", "label": "Soldier R.S. (5,740 ft)"},
+            {"triplet": "370:ID:SNTL", "label": "Bear Basin (5,350 ft)"},
         ],
-        "avy_zones": ["Soldier & Wood River Valley Mtns"],
+        "avy_zones": [],
+    },
+    {
+        "id": "tamarack",
+        "name": "Tamarack Resort",
+        "base_ft": 4900,
+        "summit_ft": 7700,
+        "lat": 44.6714,
+        "lon": -116.1228,
+        "wfo": "BOI",
+        "snotel": [
+            {"triplet": "846:ID:SNTL", "label": "West Branch (5,560 ft)"},
+        ],
+        "avy_zones": [],
     },
     {
         "id": "sunvalley",
