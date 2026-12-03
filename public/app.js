@@ -1,12 +1,12 @@
 /* Snowing Potatoes — Ferrari instrument cluster. Live data: forecast.json + ridges.json. No build step. */
-const RESORT_INK = { bogus: "#8fa9c4", brundage: "#a9bd9c", tamarack: "#d9bc84", sunvalley: "#d9887c" };
-const SHORT_NAME = { bogus: "Bogus", brundage: "Brundage", tamarack: "Tamarack", sunvalley: "Baldy" };
+const RESORT_INK = { bogus: "#8fa9c4", soldier: "#6fa8a0", brundage: "#a9bd9c", tamarack: "#d9bc84", sunvalley: "#d9887c" };
+const SHORT_NAME = { bogus: "Bogus", soldier: "Soldier", brundage: "Brundage", tamarack: "Tamarack", sunvalley: "Baldy" };
 
 let DATA = null, RIDGES = {}, chart = null, currentSelection = "C"; // C = corridor best
 let sweepGen = 0, heroRaf = 0, lastLitSegments = 0;
 const REDUCED = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SPRING = "transform 0.9s cubic-bezier(0.22, 1.32, 0.36, 1)";
-const activeResorts = new Set(["bogus", "brundage", "tamarack", "sunvalley"]);
+const activeResorts = new Set(["bogus", "soldier", "brundage", "tamarack", "sunvalley"]);
 const resortColor = (id) => RESORT_INK[id] || "#a1a1aa";
 const fmt = (v, s = "") => (v === null || v === undefined ? "—" : `${v}${s}`);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -375,6 +375,7 @@ function renderDashboard(sweep = false) {
   }
 
   renderIntel(r, freezeFt);
+  if (window.syncRadarSelection) window.syncRadarSelection(currentSelection, r.id);
 }
 
 function settlePointers(t) {
@@ -646,6 +647,13 @@ document.querySelectorAll(".gear-btn").forEach((b) => {
     if (DATA) { renderDashboard(true); renderSnotel(); }
   });
 });
+// Storm-scope pins lock the cluster to a resort.
+window.selectResortFromRadar = (id) => {
+  if (!DATA || !DATA.resorts.some((r) => r.id === id)) return;
+  currentSelection = id;
+  renderDashboard(true);
+  renderSnotel();
+};
 
 Promise.all([
   fetch("data/forecast.json").then((r) => { if (!r.ok) throw new Error(`forecast.json ${r.status}`); return r.json(); }),
@@ -656,6 +664,7 @@ Promise.all([
     document.getElementById("content").hidden = false;
     initGaugeMarkings();
     renderAll();
+    if (window.initStormScope) window.initStormScope(DATA.resorts);
     setInterval(renderUpdated, 60000);
     let rzT = null;
     window.addEventListener("resize", () => {

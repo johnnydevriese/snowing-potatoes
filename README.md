@@ -2,8 +2,9 @@
 
 **Live:** https://johnnydevriese.github.io/snowing-potatoes/
 
-Fast, mobile-first static dashboard for **Bogus Basin**, **Soldier Mountain**, and
-**Sun Valley (Baldy)**: SNOTEL telemetry, NWS point forecasts, HRRR freezing
+Fast, mobile-first static dashboard for **Bogus Basin**, **Soldier Mountain**,
+**Brundage**, **Tamarack**, and **Sun Valley (Baldy)**: SNOTEL telemetry,
+NWS point forecasts, HRRR freezing
 levels, SNFAC avalanche danger, and NWS Area Forecast Discussions — plus an
 optional AI "Corridor Call" briefing.
 
@@ -40,7 +41,8 @@ python scripts/synthesize_briefing.py    # optional, needs GEMINI_API_KEY
 cd public && python -m http.server 8080 # open http://localhost:8080
 ```
 
-No Node build step — the frontend is vanilla JS + Tailwind + Chart.js via CDN.
+No Node build step — the frontend is vanilla JS + Chart.js via CDN, plus a
+Leaflet storm-scope map with a live RainViewer NEXRAD loop (client-side, no key).
 
 ## Deploy
 

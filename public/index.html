@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" />
 <style>
 :root {
   --bg-oled: #050506;
@@ -188,6 +189,38 @@ footer.site { margin-top: 20px; padding: 14px 4px 8px; border-top: 1px solid var
 footer.site p { margin: 0; }
 footer.site a { color: inherit; text-decoration: none; border-bottom: 1px solid rgba(255,255,255,0.15); }
 footer.site a:hover { color: #d4d4d8; }
+/* ——— Storm scope (live radar) ——— */
+.storm-live { display: inline-flex; align-items: center; gap: 6px; font: 600 9.5px var(--sans); letter-spacing: 1.6px; color: var(--text-muted); }
+.storm-live .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ferrari-yellow); }
+.storm-live.playing .live-dot { background: var(--danger-red); box-shadow: 0 0 8px rgba(255,69,24,0.7); animation: livepulse 1.6s ease-in-out infinite; }
+@keyframes livepulse { 50% { opacity: 0.35; } }
+#storm-map { height: 340px; margin: 12px 20px 0; border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; overflow: hidden; background: #050506; z-index: 0; }
+@media (min-width: 640px) { #storm-map { height: 440px; } }
+.storm-ctl { display: flex; align-items: center; gap: 12px; margin: 12px 20px 18px; }
+.storm-play { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1px solid rgba(255,255,255,0.16); background: #0d0e11; color: #e4e4e7; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: border-color 0.2s ease; }
+.storm-play:hover { border-color: rgba(255,255,255,0.35); }
+.storm-play:focus-visible { outline: 1px solid var(--ferrari-yellow); outline-offset: 2px; }
+.storm-play svg { width: 12px; height: 12px; fill: currentColor; }
+#storm-scrub { flex: 1; min-width: 60px; appearance: none; -webkit-appearance: none; height: 2px; background: rgba(255,255,255,0.16); border-radius: 2px; cursor: pointer; }
+#storm-scrub::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--ferrari-yellow); border: none; box-shadow: 0 0 8px rgba(232,197,71,0.5); }
+#storm-scrub::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--ferrari-yellow); border: none; }
+#storm-clock { font: 500 11px var(--mono); color: #e4e4e7; white-space: nowrap; text-align: right; }
+#storm-clock .off { color: var(--text-faint); }
+@media (max-width: 480px) { #storm-clock { font-size: 10px; } .storm-ctl { gap: 8px; } }
+.storm-fallback { margin: 12px 20px 18px; padding: 20px; text-align: center; border: 1px dashed rgba(255,255,255,0.14); border-radius: 12px; font: 500 11px var(--mono); letter-spacing: 0.08em; color: var(--text-faint); line-height: 2; }
+.storm-fallback[hidden] { display: none; }
+/* Leaflet dark restyle */
+.leaflet-container { background: #050506; font-family: var(--mono); }
+.leaflet-control-zoom { border: 1px solid rgba(255,255,255,0.12) !important; border-radius: 8px !important; overflow: hidden; box-shadow: none !important; }
+.leaflet-control-zoom a { background: #0d0e11 !important; color: #d4d4d8 !important; border: none !important; width: 28px !important; height: 28px !important; line-height: 28px !important; }
+.leaflet-control-attribution { background: rgba(0,0,0,0.55) !important; color: #52525b !important; font-size: 9px !important; padding: 1px 6px !important; }
+.leaflet-control-attribution a { color: #71717a !important; }
+/* Resort pins */
+.rs-pin { position: relative; width: 0; height: 0; }
+.rs-dot { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: #0b0c0e; border: 2px solid var(--rc, #a1a1aa); box-shadow: 0 0 12px var(--rc, #a1a1aa); cursor: pointer; }
+.rs-tag { position: absolute; left: 0; top: 10px; transform: translateX(-50%); white-space: nowrap; font: 600 10px var(--mono); letter-spacing: 0.04em; color: #e4e4e7; background: rgba(5,5,6,0.85); border: 1px solid rgba(255,255,255,0.14); border-radius: 5px; padding: 2px 7px; cursor: pointer; }
+.rs-pin.rs-active .rs-tag { border-color: var(--ferrari-yellow); color: #fff; }
+.rs-pin.rs-active .rs-dot { background: var(--rc, #a1a1aa); }
 svg text { user-select: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
@@ -200,7 +233,7 @@ svg text { user-select: none; }
   <header class="mast">
     <div class="brand">
       <h1>Snowing Potatoes</h1>
-      <p class="tagline">Bogus Basin · Brundage · Tamarack · Sun Valley</p>
+      <p class="tagline">Bogus Basin · Soldier Mountain · Brundage · Tamarack · Sun Valley</p>
     </div>
     <div class="fresh">
       <span id="statusDot" class="status-dot working" aria-hidden="true"></span>
@@ -399,11 +432,29 @@ svg text { user-select: none; }
       <div class="gear-pill-housing" role="group" aria-label="Resort selector">
         <button type="button" data-mtn="C" class="gear-btn active" title="Corridor Best (Auto)">C</button>
         <button type="button" data-mtn="bogus" class="gear-btn" title="Bogus Basin">BG</button>
+        <button type="button" data-mtn="soldier" class="gear-btn" title="Soldier Mountain">SM</button>
         <button type="button" data-mtn="brundage" class="gear-btn" title="Brundage Mountain">BR</button>
         <button type="button" data-mtn="tamarack" class="gear-btn" title="Tamarack Resort">TM</button>
         <button type="button" data-mtn="sunvalley" class="gear-btn" title="Sun Valley (Baldy)">SV</button>
       </div>
       <span id="selector-mode-hint">AUTO</span>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Storm scope">
+    <div class="panel-head">
+      <div>
+        <h3 class="panel-title">Storm scope</h3>
+        <p class="panel-sub">NEXRAD composite · past 2 h + nowcast · tap a pin to lock the cluster</p>
+      </div>
+      <div class="panel-note"><span id="storm-live" class="storm-live"><span class="live-dot"></span><span id="storm-live-txt">ACQUIRING</span></span></div>
+    </div>
+    <div id="storm-map" role="img" aria-label="Live radar map with resort locations"></div>
+    <div id="storm-fallback" class="storm-fallback" hidden>RADAR OFFLINE — PINS STILL LIVE<br /><button id="storm-retry" class="btn">RETRY</button></div>
+    <div class="storm-ctl">
+      <button id="storm-play" class="storm-play" aria-label="Pause radar loop"></button>
+      <input id="storm-scrub" type="range" min="0" max="0" value="0" step="1" aria-label="Radar frame" />
+      <div id="storm-clock" class="mono">—</div>
     </div>
   </section>
 
@@ -456,6 +507,8 @@ svg text { user-select: none; }
     <p><a href="https://github.com/johnnydevriese/snowing-potatoes" target="_blank" rel="noopener">Snowing Potatoes</a></p>
   </footer>
 </div>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="app.js"></script>
+<script src="radar.js"></script>
 </body>
 </html>
