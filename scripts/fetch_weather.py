@@ -367,7 +367,7 @@ def fetch_hrrr(lat: float, lon: float) -> dict:
             "longitude": lon,
             "models": "ncep_hrrr_conus,ncep_nam_conus",
             "hourly": "temperature_2m,precipitation,snowfall,freezing_level_height,"
-            "wind_speed_10m,wind_gusts_10m",
+            "wind_speed_10m,wind_direction_10m,wind_gusts_10m",
             "forecast_days": 3,
             "timezone": "America/Boise",
         },
@@ -396,11 +396,13 @@ def fetch_hrrr(lat: float, lon: float) -> dict:
     s_snow = series("snowfall")
     s_fl = series("freezing_level_height")
     s_wind = series("wind_speed_10m")
+    s_wdir = series("wind_direction_10m")
     s_gust = series("wind_gusts_10m")
 
     hours = []
     for i in range(n):
         fl_m = s_fl[i]
+        wdir = s_wdir[i]
         hours.append(
             {
                 "t": times[i],
@@ -409,6 +411,7 @@ def fetch_hrrr(lat: float, lon: float) -> dict:
                 "snow_cm": s_snow[i],
                 "freeze_ft": round(fl_m * M_TO_FT) if fl_m is not None else None,
                 "wind_kph": s_wind[i],
+                "wind_dir_deg": round(wdir) % 360 if wdir is not None else None,
                 "gust_kph": s_gust[i],
             }
         )

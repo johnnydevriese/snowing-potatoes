@@ -1,27 +1,16 @@
-/* Snowing Potatoes — Saddle-Shop UI. Data: forecast.json + ridges.json, no build step. */
-const SPR = window.SaddleSprites;
-const RESORT_INK = {
-  light: { bogus: "#4a6688", brundage: "#4f6d5a", tamarack: "#b87a14", sunvalley: "#c1493a" },
-  dark: { bogus: "#9db1cb", brundage: "#9db083", tamarack: "#e2b65a", sunvalley: "#e07a6a" },
-};
-const FLAG_BADGE = {
-  "all-snow": ["sage", "All snow"],
-  mixed: ["mustard", "Mixed rain/snow"],
-  rain: ["red", "Rain likely"],
-  none: ["denim", "Dry"],
-  unknown: ["plain", "Unknown"],
-};
-const FIRE_LEVELS = [
-  [0, "off", "Clear"], [2, "low", "Embers"], [6, "medium", "Campfire"],
-  [10, "high", "Bonfire"], [16, "xhigh", "Wildfire"], [Infinity, "max", "Inferno"],
-];
-const RIDGE_LO = 5000, RIDGE_HI = 9500;
+/* Snowing Potatoes — Ferrari instrument cluster. Live data: forecast.json + ridges.json. No build step. */
+const RESORT_INK = { bogus: "#8fa9c4", brundage: "#a9bd9c", tamarack: "#d9bc84", sunvalley: "#d9887c" };
+const SHORT_NAME = { bogus: "Bogus", brundage: "Brundage", tamarack: "Tamarack", sunvalley: "Baldy" };
 
-let DATA = null, RIDGES = null, chart = null;
+let DATA = null, RIDGES = {}, chart = null, currentSelection = "C"; // C = corridor best
+let sweepGen = 0, heroRaf = 0, lastLitSegments = 0;
+const REDUCED = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SPRING = "transform 0.9s cubic-bezier(0.22, 1.32, 0.36, 1)";
 const activeResorts = new Set(["bogus", "brundage", "tamarack", "sunvalley"]);
-const stopFires = [];
-const resortColor = (id) => RESORT_INK[SPR.isDark() ? "dark" : "light"][id];
+const resortColor = (id) => RESORT_INK[id] || "#a1a1aa";
 const fmt = (v, s = "") => (v === null || v === undefined ? "—" : `${v}${s}`);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const snum = (v) => { const r = Math.round(v); return (r >= 0 ? "+" : "") + r; };
 
 function snowWord(pct) {
   if (pct === null || pct === undefined) return "—";
@@ -30,35 +19,61 @@ function snowWord(pct) {
   if (pct <= 14) return `${pct}% · Dense`;
   return `${pct}% · Concrete`;
 }
-/* Freezing-range readout color: sage below base, amber mid-hill, red above summit. */
-function freezeVar(ft, base, summit) {
-  if (ft === null || ft === undefined) return "var(--faint)";
-  if (ft <= base) return "var(--green)";
-  if (ft <= summit) return "var(--amber)";
-  return "var(--red)";
+
+/* Index of the HRRR hour nearest the data build time (hours are Boise wall time). */
+function boiseOffsetMinutes(date) {
+  try {
+    const dtf = new Intl.DateTimeFormat("en-US", { timeZone: "America/Boise", hour12: false,
+      year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const p = Object.fromEntries(dtf.formatToParts(date).map((x) => [x.type, x.value]));
+    const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute, +p.second);
+    return Math.round((asUTC - date.getTime()) / 60000);
+  } catch (e) { return -420; } // MST fallback
 }
-/* Ridgeline FL overlay family: [line var, pill bg var, pill ink var]. */
-function flTheme(fl, base, summit) {
-  if (fl <= base + 200) return ["var(--green)", "var(--sage-bg)", "var(--sage-ink)", "var(--sage-line)"];
-  if (fl >= summit - 300) return ["var(--red)", "var(--red-bg)", "var(--red-ink)", "var(--red-line)"];
-  return ["var(--amber)", "var(--mustard-bg)", "var(--mustard-ink)", "var(--mustard-line)"];
+function nowIndex(hours) {
+  if (!hours || !hours.length) return 0;
+  try {
+    const gen = new Date(DATA.generated_at_utc).getTime();
+    const offMs = boiseOffsetMinutes(new Date(gen)) * 60000;
+    let best = 0, bestDt = Infinity;
+    hours.forEach((h, i) => {
+      const m = /^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(h.t || "");
+      if (!m) return;
+      const utc = Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - offMs;
+      const dt = Math.abs(utc - gen);
+      if (dt < bestDt) { bestDt = dt; best = i; }
+    });
+    return best;
+  } catch (e) { return 0; }
 }
 function currentFreeze(hours) {
+  const i = nowIndex(hours);
+  for (const h of (hours || []).slice(i, i + 6)) {
+    if (h.freeze_ft !== null && h.freeze_ft !== undefined) return h.freeze_ft;
+  }
   for (const h of (hours || []).slice(0, 12)) {
     if (h.freeze_ft !== null && h.freeze_ft !== undefined) return h.freeze_ft;
   }
   return null;
 }
-function maxGust(hours) {
-  const g = (hours || []).slice(0, 48).map((h) => h.gust_kph).filter((v) => v !== null && v !== undefined);
-  return g.length ? Math.round(Math.max(...g) * 0.621371) : null;
-}
-function fireFor(inches) {
-  const v = inches || 0;
-  for (const [cap, level, label] of FIRE_LEVELS) {
-    if (v <= cap) return [level, label];
+function currentWind(hours) {
+  const hs = hours || [], i = nowIndex(hours);
+  let mph = null, dir = null;
+  for (const h of hs.slice(i, i + 3)) {
+    if (h.wind_kph !== null && h.wind_kph !== undefined) {
+      mph = Math.round(h.wind_kph * 0.621371);
+      dir = h.wind_dir_deg ?? null;
+      break;
+    }
   }
-  return ["max", "Inferno"];
+  const g = hs.slice(i, i + 48).map((h) => h.gust_kph).filter((v) => v !== null && v !== undefined);
+  return { mph, dirDeg: dir, gustMph: g.length ? Math.round(Math.max(...g) * 0.621371) : null };
+}
+function summitTempF(r) {
+  const hs = (r.hrrr && r.hrrr.hours) || [];
+  const h = hs[nowIndex(hs)];
+  if (h && h.temp_c !== null && h.temp_c !== undefined) return Math.round(h.temp_c * 9 / 5 + 32);
+  return r.current ? r.current.temp_f : null;
 }
 function relTime(iso) {
   const mins = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
@@ -67,53 +82,362 @@ function relTime(iso) {
   const h = Math.floor(mins / 60);
   return [h === 1 ? "1 hr ago" : `${h} hrs ago`, mins];
 }
+const CARDINALS = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+const cardinal16 = (deg) => CARDINALS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
 
-function syntheticProfile(id, base, summit) {
-  const out = [];
-  for (let i = 0; i < 25; i++) {
-    const t = i / 24;
-    let e;
-    if (id === "bogus") e = Math.min(base + (summit - base) * Math.pow(t, 1.1) + 230 * Math.exp(-Math.pow((t - 0.58) / 0.12, 2)), summit + 30);
-    else if (id === "soldier") e = base + (summit - base) * Math.pow(t, 0.7);
-    else e = base + (summit - base) * Math.pow(t, 1.12);
-    out.push(Math.round(e));
+/* Uphill bearing (base -> summit) from USGS 3DEP transects; null when unknown. */
+const ridgeCache = {};
+function ridgeBearing(id) {
+  if (id in ridgeCache) return ridgeCache[id];
+  const e = RIDGES[id];
+  let b = null;
+  if (e && e.base_pt && e.summit_pt) {
+    const r = Math.PI / 180, la1 = e.base_pt[0], lo1 = e.base_pt[1], la2 = e.summit_pt[0], lo2 = e.summit_pt[1];
+    const dLo = (lo2 - lo1) * r;
+    const y = Math.sin(dLo) * Math.cos(la2 * r);
+    const x = Math.cos(la1 * r) * Math.sin(la2 * r) - Math.sin(la1 * r) * Math.cos(la2 * r) * Math.cos(dLo);
+    b = (Math.atan2(y, x) / r + 360) % 360;
   }
-  out[0] = base;
-  out[24] = summit;
-  return out;
+  ridgeCache[id] = b;
+  return b;
+}
+/* Decompose the wind-toward vector: x = cross-ridge (right of uphill), h = head (+upslope). */
+function windComponents(mph, fromDeg, resortId) {
+  const toward = (((fromDeg + 180) % 360) + 360) % 360;
+  const ax = ridgeBearing(resortId);
+  if (ax === null) {
+    const t = toward * Math.PI / 180;
+    return { x: mph * Math.sin(t), h: mph * Math.cos(t), mode: "cardinal" };
+  }
+  const d = (toward - ax) * Math.PI / 180;
+  return { x: mph * Math.sin(d), h: mph * Math.cos(d), mode: "ridge" };
 }
 
-function ridgeSVG(r, samples, freezeFt) {
-  const W = 320, H = 148, L = 6, R = 52, T = 12, B = 10;
-  const pw = W - L - R, ph = H - T - B;
-  const X = (i) => L + (i / (samples.length - 1)) * pw;
-  const Y = (e) => T + (1 - (Math.min(RIDGE_HI, Math.max(RIDGE_LO, e)) - RIDGE_LO) / (RIDGE_HI - RIDGE_LO)) * ph;
-  const yBot = T + ph;
-  let ridge = "";
-  samples.forEach((e, i) => { ridge += `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(e).toFixed(1)}`; });
-  const fill = `${ridge}L${X(samples.length - 1).toFixed(1)},${yBot}L${X(0).toFixed(1)},${yBot}Z`;
-  const tick = (elev) => {
-    const y = Y(elev).toFixed(1);
-    return `<line x1="${W - R + 2}" y1="${y}" x2="${W - R + 9}" y2="${y}" style="stroke:var(--ink-muted)" stroke-width="1"/>` +
-      `<text x="${W - R + 13}" y="${(+y + 3).toFixed(1)}" font-size="9.5" style="fill:var(--faint)" font-family="Courier Prime,monospace">${elev.toLocaleString()}'</text>`;
-  };
-  let overlay = "";
-  if (freezeFt !== null) {
-    const yFl = T + (1 - (Math.min(RIDGE_HI, Math.max(RIDGE_LO, freezeFt)) - RIDGE_LO) / (RIDGE_HI - RIDGE_LO)) * ph;
-    const [line, bg, ink, bd] = flTheme(freezeFt, r.base_ft, r.summit_ft);
-    const label = `Freeze ${Math.round(freezeFt).toLocaleString()}'`;
-    overlay =
-      `<rect x="${L}" y="${T}" width="${pw}" height="${Math.max(0, yFl - T).toFixed(1)}" style="fill:var(--denim-line)" opacity="0.16" clip-path="url(#ridge-c-${r.id})"/>` +
-      `<line x1="${L}" y1="${yFl.toFixed(1)}" x2="${L + pw}" y2="${yFl.toFixed(1)}" style="stroke:${line}" stroke-width="1" stroke-dasharray="3 3"/>` +
-      `<text x="${(L + pw - 2).toFixed(1)}" y="${Math.max(T + 9, yFl - 4).toFixed(1)}" text-anchor="end" font-size="9.5" style="fill:${line}" font-family="Courier Prime,monospace">${label}</text>`;
+function polarToCartesian(cx, cy, radius, angleInDegrees) {
+  const a = ((angleInDegrees - 90) * Math.PI) / 180.0;
+  return { x: cx + radius * Math.cos(a), y: cy + radius * Math.sin(a) };
+}
+function describeArc(cx, cy, radius, startAngle, endAngle) {
+  const start = polarToCartesian(cx, cy, radius, endAngle);
+  const end = polarToCartesian(cx, cy, radius, startAngle);
+  const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+  return ["M", start.x, start.y, "A", radius, radius, 0, largeArcFlag, 0, end.x, end.y].join(" ");
+}
+
+/* Build dial markings once: ticks, numerals, halo segments, odometer strips. */
+function initGaugeMarkings() {
+  // Center tachometer: 0–20", sweep -125°..125°
+  const snowTicks = document.getElementById("snow-ticks");
+  let html = "";
+  for (let i = 0; i <= 40; i++) {
+    const val = i * 0.5, frac = val / 20, angle = -125 + frac * 250;
+    const isMajor = Number.isInteger(val) && val % 2 === 0;
+    const isMid = Number.isInteger(val) && !isMajor;
+    const p1 = polarToCartesian(200, 200, 178, angle);
+    const p2 = polarToCartesian(200, 200, isMajor ? 162 : isMid ? 169 : 173, angle);
+    let c = "rgba(255,255,255,0.38)";
+    if (val >= 12) c = "#ff4518"; else if (val >= 6) c = "#e8c547"; else if (isMajor) c = "#e4e4e7";
+    html += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${c}" stroke-width="${isMajor ? 2.1 : 1}" stroke-linecap="round" />`;
+    if (isMajor) {
+      const lp = polarToCartesian(200, 200, 143, angle);
+      const tc = val >= 12 ? "#ff6a45" : val >= 6 ? "#f0d365" : "#f4f4f6";
+      html += `<text x="${lp.x.toFixed(1)}" y="${(lp.y + 5).toFixed(1)}" text-anchor="middle" fill="${tc}" font-size="14.5" font-weight="600" class="mono">${val}</text>`;
+    }
   }
-  return `<svg viewBox="0 0 ${W} ${H}" class="ridge" role="img" aria-label="${r.name} elevation profile">
-    <defs><clipPath id="ridge-c-${r.id}"><path d="${fill}"/></clipPath></defs>
-    <path d="${fill}" style="fill:var(--ink)" opacity="0.10"/>
-    ${overlay}
-    <path d="${ridge}" fill="none" style="stroke:var(--ink-soft)" stroke-width="1.25" stroke-linejoin="round"/>
-    ${tick(r.summit_ft)}${tick(r.base_ft)}
-  </svg>`;
+  snowTicks.innerHTML = html;
+
+  // Halo: 14 segments over -108°..108°
+  const halo = document.getElementById("freezing-halo-segments");
+  html = "";
+  const segCount = 14, step = 216 / segCount;
+  for (let s = 0; s < segCount; s++) {
+    const d = describeArc(220, 220, 206, -108 + s * step + 1.3, -108 + (s + 1) * step - 1.3);
+    html += `<path id="halo-seg-${s}" d="${d}" fill="none" stroke="#5ce1e6" stroke-width="6.5" stroke-linecap="round" style="transition: stroke 0.5s ease, opacity 0.5s ease;" />`;
+  }
+  halo.innerHTML = html;
+
+  // Left dial, left scale: DEPTH 0–100", top -> bottom via 9 o'clock (0°..-170°)
+  const depthG = document.getElementById("depth-ticks");
+  html = "";
+  for (let v = 0; v <= 100; v += 5) {
+    const angle = -(v / 100) * 170, labeled = v % 20 === 0;
+    const p1 = polarToCartesian(150, 150, 130, angle);
+    const p2 = polarToCartesian(150, 150, labeled ? 117 : 123, angle);
+    const deep = v >= 80;
+    html += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${deep ? "#e8c547" : labeled ? "#e4e4e7" : "rgba(255,255,255,0.42)"}" stroke-width="${labeled ? 1.9 : 1}" stroke-linecap="round" />`;
+    if (labeled) {
+      const lp = polarToCartesian(150, 150, 103, angle);
+      html += `<text x="${lp.x.toFixed(1)}" y="${(lp.y + 4).toFixed(1)}" text-anchor="middle" fill="${deep ? "#f0d365" : "#f4f4f6"}" font-size="11" font-weight="600" class="mono">${v}</text>`;
+    }
+  }
+  depthG.innerHTML = html;
+
+  // Left dial, right scale: SWE 0–30", top -> bottom via 3 o'clock (0°..170°)
+  const sweG = document.getElementById("swe-ticks");
+  html = "";
+  for (let v = 0; v <= 30; v += 1) {
+    const angle = (v / 30) * 170, labeled = v % 5 === 0;
+    const p1 = polarToCartesian(150, 150, 130, angle);
+    const p2 = polarToCartesian(150, 150, labeled ? 117 : 123, angle);
+    const deep = v >= 20;
+    html += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${deep ? "#e8c547" : labeled ? "#e4e4e7" : "rgba(255,255,255,0.42)"}" stroke-width="${labeled ? 1.9 : 1}" stroke-linecap="round" />`;
+    if (labeled && v !== 0) { // shared "0" already drawn at top by the depth scale
+      const lp = polarToCartesian(150, 150, 103, angle);
+      html += `<text x="${lp.x.toFixed(1)}" y="${(lp.y + 4).toFixed(1)}" text-anchor="middle" fill="${deep ? "#f0d365" : "#d4d4d8"}" font-size="11" font-weight="600" class="mono">${v}</text>`;
+    }
+  }
+  sweG.innerHTML = html;
+
+  // Right dial: crosshair micro-ticks every 5 mph within the 45 mph ring
+  const wt = document.getElementById("wind-axis-ticks");
+  html = "";
+  for (let o = -108; o <= 108; o += 12) {
+    if (Math.abs(o) < 6) continue;
+    html += `<line x1="${150 + o}" y1="147" x2="${150 + o}" y2="153" stroke="rgba(255,255,255,0.22)" stroke-width="1" />`;
+    html += `<line x1="147" y1="${150 + o}" x2="153" y2="${150 + o}" stroke="rgba(255,255,255,0.22)" stroke-width="1" />`;
+  }
+  wt.innerHTML = html;
+  const wg = document.getElementById("wind-graduations");
+  html = "";
+  [[186, 147, "15"], [222, 147, "30"], [114, 147, "-15"], [78, 147, "-30"],
+   [157, 117, "15"], [157, 81, "30"], [157, 189, "-15"], [157, 225, "-30"]].forEach(([x, y, t]) => {
+    html += `<text x="${x}" y="${y}" text-anchor="middle">${t}</text>`;
+  });
+  wg.innerHTML = html;
+
+  // Odometer digit strips 0-9 plus a dash slot for missing data
+  ["odo-d0", "odo-d1", "odo-d2"].forEach((id) => {
+    document.getElementById(id).innerHTML =
+      Array.from({ length: 10 }, (_, d) => `<span>${d}</span>`).join("") + "<span>–</span>";
+  });
+}
+
+function resortById(id) { return DATA.resorts.find((r) => r.id === id) || DATA.resorts[0]; }
+function primaryStation(r) { return (r.snotel && r.snotel[0]) || {}; }
+
+/* Auto-select the highest-scoring corridor mountain when 'C' is active. */
+function getBestCorridorId() {
+  let best = DATA.resorts[0].id, bestScore = -Infinity;
+  for (const r of DATA.resorts) {
+    const c = r.current || {};
+    const s24 = c.snow_24h_in || 0;
+    const proj = (r.projected_48h && r.projected_48h.high_in) || 0;
+    const frz = currentFreeze((r.hrrr && r.hrrr.hours) || []);
+    const rainPenalty = frz !== null && frz > r.base_ft ? 14 : 0;
+    const score = s24 * 2 + proj * 0.8 - rainPenalty;
+    if (score > bestScore) { bestScore = score; best = r.id; }
+  }
+  return best;
+}
+const activeResort = () => resortById(currentSelection === "C" ? getBestCorridorId() : currentSelection);
+
+function updateOdometer(pct) {
+  const chars = pct === null || pct === undefined
+    ? ["–", "–", "–"]
+    : String(clamp(Math.round(pct), 0, 999)).padStart(3, "0").split("");
+  chars.forEach((ch, i) => {
+    const idx = ch === "–" ? 10 : parseInt(ch, 10);
+    document.getElementById(`odo-d${i}`).style.transform = `translateY(-${idx * 20}px)`;
+  });
+}
+
+function setPill(el, text, color, bg) {
+  el.textContent = text;
+  el.style.border = `1px solid ${color}`;
+  el.style.color = color;
+  el.style.background = bg;
+}
+
+/* Render the full cluster, halo state, and external pills from live data. */
+function renderDashboard(sweep = false) {
+  const r = activeResort();
+  const c = r.current || {}, st = primaryStation(r);
+  const hours = (r.hrrr && r.hrrr.hours) || [];
+  const snow24 = c.snow_24h_in ?? null;
+  const hrrr48 = (r.hrrr && r.hrrr.snow_48h_in) ?? 0;
+  const storm72 = Math.round((snow24 || 0) + hrrr48);
+  const freezeFt = currentFreeze(hours);
+  const depth = c.depth_in ?? st.depth_in ?? null;
+  const swe = st.swe_in ?? null;
+  const avg10 = st.history ? st.history.avg_10y_in : null;
+  const pctNorm = depth !== null && avg10 ? Math.round((depth / avg10) * 100) : null;
+  const wind = currentWind(hours);
+
+  document.getElementById("selector-mode-hint").textContent = currentSelection === "C" ? "AUTO" : "LOCK";
+  document.querySelectorAll(".gear-btn").forEach((b) => b.classList.toggle("active", b.dataset.mtn === currentSelection));
+
+  // Top housing readouts
+  document.getElementById("housing-summit-temp").textContent = fmt(summitTempF(r), "°F");
+  document.getElementById("housing-mtn-title").textContent = r.name.toUpperCase();
+  document.getElementById("housing-elev-sub").textContent = `${r.base_ft.toLocaleString()}' – ${r.summit_ft.toLocaleString()}'`;
+  const freezeEl = document.getElementById("housing-freeze-elev");
+  freezeEl.textContent = freezeFt === null ? "—" : `${freezeFt.toLocaleString()}'`;
+
+  // Halo state: ice-blue all-snow -> amber base-mix -> red deep/high-freeze
+  const hasFreeze = freezeFt !== null;
+  const isHighFreeze = hasFreeze && freezeFt >= r.summit_ft - 300;
+  const isBaseMix = hasFreeze && freezeFt > r.base_ft && !isHighFreeze;
+  const isDeepPowder = (snow24 || 0) >= 12 && !isBaseMix && !isHighFreeze;
+  let haloPrimary = "#5ce1e6", haloSecondary = "#7ef9d4", litSegments = 6;
+  if (isHighFreeze) { haloPrimary = "#ff4518"; haloSecondary = "#ff6a45"; litSegments = 14; }
+  else if (isDeepPowder) { haloPrimary = "#ff4518"; haloSecondary = "#f5b82e"; litSegments = 14; }
+  else if (isBaseMix) { haloPrimary = "#f5b82e"; haloSecondary = "#ff8c42"; litSegments = 10; }
+  else if ((snow24 || 0) >= 6) { haloPrimary = "#5ce1e6"; haloSecondary = "#e8c547"; litSegments = 10; }
+  freezeEl.style.color = !hasFreeze ? "#71717a" : isHighFreeze ? "#ff4518" : isBaseMix ? "#f5b82e" : "#7ef9d4";
+  freezeEl.style.fontWeight = isHighFreeze || isBaseMix ? "600" : "500";
+  document.getElementById("halo-ambient-glow").style.backgroundColor = haloPrimary;
+  document.getElementById("halo-legend-dot").style.backgroundColor = haloPrimary;
+  document.getElementById("left-rim-halo").setAttribute("stroke", haloPrimary);
+  lastLitSegments = litSegments;
+  for (let s = 0; s < 14; s++) {
+    const seg = document.getElementById(`halo-seg-${s}`);
+    if (s < litSegments) {
+      seg.setAttribute("stroke", s >= litSegments - 2 ? haloSecondary : haloPrimary);
+      seg.setAttribute("opacity", "0.95");
+    } else {
+      seg.setAttribute("stroke", "rgba(255,255,255,0.08)");
+      seg.setAttribute("opacity", "0.45");
+    }
+  }
+
+  // Center tachometer needle, hero readout, 72h arc
+  const cappedSnow = clamp(snow24 || 0, 0, 20);
+  const snowAngle = (-125 + (cappedSnow / 20) * 250).toFixed(1);
+  const arcLen = 151, stormFrac = clamp(storm72 / 24, 0, 1);
+  const prog = document.getElementById("storm-72h-progress");
+  prog.setAttribute("stroke-dashoffset", (arcLen * (1 - stormFrac)).toFixed(1));
+  prog.setAttribute("stroke", haloPrimary);
+  const stormLabel = document.getElementById("storm-72h-label");
+  stormLabel.textContent = `${storm72} in`;
+  stormLabel.setAttribute("fill", haloPrimary);
+
+  // External housing pills + elevation bars
+  const powderPill = document.getElementById("ext-powder-pill");
+  const s24v = snow24 || 0;
+  if (s24v >= 12) setPill(powderPill, '12"+ DEEP', "#ff4518", "rgba(255,69,24,0.09)");
+  else if (s24v >= 6) setPill(powderPill, '6"+ POWDER', "#e8c547", "rgba(232,197,71,0.08)");
+  else if (s24v >= 3) setPill(powderPill, '3"+ DUST', "#5ce1e6", "rgba(92,225,230,0.08)");
+  else setPill(powderPill, "BASE BUILD", "#52525b", "rgba(255,255,255,0.03)");
+  const freezePill = document.getElementById("ext-freeze-pill");
+  let barColors;
+  if (!hasFreeze) { setPill(freezePill, "FRZ —", "#71717a", "rgba(255,255,255,0.03)"); barColors = ["#3f3f46", "#3f3f46", "#3f3f46", "#3f3f46"]; }
+  else if (isHighFreeze) { setPill(freezePill, "HIGH FREEZE", "#ff4518", "rgba(255,69,24,0.09)"); barColors = ["#ff4518", "#ff4518", "#ff4518", "#ff4518"]; }
+  else if (isBaseMix) { setPill(freezePill, "BASE MIX", "#f5b82e", "rgba(245,184,46,0.09)"); barColors = ["#ff4518", "#f5b82e", "#5ce1e6", "#5ce1e6"]; }
+  else { setPill(freezePill, "ALL SNOW", "#4cd964", "rgba(76,217,100,0.07)"); barColors = ["#4cd964", "#4cd964", "#4cd964", "#4cd964"]; }
+  barColors.forEach((col, i) => { document.getElementById(`elev-bar-${i}`).style.backgroundColor = col; });
+
+  // Left dual instrument: depth needle (left scale) + SWE needle (right scale)
+  const depthAngle = (-(clamp(depth || 0, 0, 100) / 100) * 170).toFixed(1);
+  const sweAngle = ((clamp(swe || 0, 0, 30) / 30) * 170).toFixed(1);
+  updateOdometer(pctNorm);
+  document.getElementById("snowpack-external-readout").textContent =
+    `${depth === null ? "—" : depth + "″"} DEPTH · ${swe === null ? "—" : swe + "″"} SWE`;
+  const packSub = document.getElementById("snowpack-external-sub");
+  packSub.textContent = pctNorm === null ? "10Y MEDIAN —" : `${pctNorm}% OF 10Y AVG`;
+  packSub.style.color = pctNorm === null ? "#71717a" : pctNorm >= 100 ? "#4cd964" : "#e8c547";
+
+  // Right G instrument: wind-toward vector as crosswind / head components
+  const wRead = document.getElementById("wind-external-readout");
+  const wVec = document.getElementById("wind-external-vector");
+  const setAxisLabels = (mode) => {
+    document.getElementById("wind-axis-top").textContent = mode === "ridge" ? "HEAD" : "N";
+    document.getElementById("wind-axis-bottom").textContent = mode === "ridge" ? "TAIL" : "S";
+    document.getElementById("wind-axis-left").textContent = mode === "ridge" ? "−X" : "W";
+    document.getElementById("wind-axis-right").textContent = mode === "ridge" ? "+X" : "E";
+  };
+  let windDx = 0, windDy = 0;
+  if (wind.mph === null || wind.mph < 1 || wind.dirDeg === null) {
+    setAxisLabels(ridgeBearing(r.id) === null ? "cardinal" : "ridge");
+    if (wind.mph !== null && wind.mph < 1) { wRead.textContent = "CALM"; wVec.textContent = "X +0 · H +0"; }
+    else if (wind.mph !== null) { wRead.textContent = `${wind.mph} MPH · DIR —`; wVec.textContent = "X — · H —"; }
+    else { wRead.textContent = "— MPH"; wVec.textContent = "X — · H —"; }
+  } else {
+    const comp = windComponents(wind.mph, wind.dirDeg, r.id);
+    const k = 108 / 45, mag = Math.hypot(comp.x, comp.h) || 1;
+    const sc = Math.min(1, 45 / mag) * k;
+    windDx = comp.x * sc; windDy = -comp.h * sc;
+    setAxisLabels(comp.mode);
+    const gustTxt = wind.gustMph !== null && wind.gustMph > wind.mph ? ` · GST ${wind.gustMph}` : "";
+    wRead.textContent = `${wind.mph} MPH ${cardinal16(wind.dirDeg)}${gustTxt}`;
+    wVec.textContent = comp.mode === "ridge"
+      ? `X ${snum(comp.x)} · H ${snum(comp.h)}`
+      : `E ${snum(comp.x)} · N ${snum(comp.h)}`;
+  }
+
+  // Pointers: full self-test sweep when switching areas, direct set otherwise.
+  const targets = { snowAngle, depthAngle, sweAngle, snow24, windDx, windDy };
+  if (sweep && !REDUCED) sweepPointers(targets);
+  else {
+    sweepGen++; // invalidate any in-flight sweep; latest render wins
+    cancelAnimationFrame(heroRaf);
+    clearHaloDelays();
+    settlePointers(targets);
+    document.getElementById("snow-24h-val").textContent = snow24 === null ? "—" : `${snow24}`;
+  }
+
+  renderIntel(r, freezeFt);
+}
+
+function settlePointers(t) {
+  const snowN = document.getElementById("snow-needle");
+  const depN = document.getElementById("depth-needle");
+  const sweN = document.getElementById("swe-needle");
+  const dot = document.getElementById("wind-vector-dot");
+  const line = document.getElementById("wind-vector-line");
+  [snowN, depN, sweN, dot].forEach((n) => { n.style.transition = SPRING; });
+  line.style.transition = "all 0.9s cubic-bezier(0.22, 1.32, 0.36, 1)";
+  snowN.style.transform = `rotate(${t.snowAngle}deg)`;
+  depN.style.transform = `rotate(${t.depthAngle}deg)`;
+  sweN.style.transform = `rotate(${t.sweAngle}deg)`;
+  dot.style.transform = `translate(${t.windDx.toFixed(1)}px, ${t.windDy.toFixed(1)}px)`;
+  line.setAttribute("x2", (150 + t.windDx).toFixed(1));
+  line.setAttribute("y2", (150 + t.windDy).toFixed(1));
+}
+
+function clearHaloDelays() {
+  for (let s = 0; s < 14; s++) document.getElementById(`halo-seg-${s}`).style.transitionDelay = "";
+}
+
+function countHero(target) {
+  const node = document.getElementById("snow-24h-val");
+  if (target === null) { node.textContent = "—"; return; }
+  const t0 = performance.now(), dur = 700;
+  const tick = (now) => {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+    node.textContent = `${Math.round(target * e * 10) / 10}`;
+    if (p < 1) heroRaf = requestAnimationFrame(tick);
+  };
+  heroRaf = requestAnimationFrame(tick);
+}
+
+/* Cluster self-test: needles kick to full scale, wind dot re-centers, halo
+   cascades — then everything springs to the new area's values. */
+function sweepPointers(t) {
+  const gen = ++sweepGen;
+  cancelAnimationFrame(heroRaf);
+  const fast = "transform 0.22s cubic-bezier(0.3, 0.7, 0.4, 1)";
+  const snowN = document.getElementById("snow-needle");
+  const depN = document.getElementById("depth-needle");
+  const sweN = document.getElementById("swe-needle");
+  const dot = document.getElementById("wind-vector-dot");
+  const line = document.getElementById("wind-vector-line");
+  [snowN, depN, sweN, dot].forEach((n) => { n.style.transition = fast; });
+  line.style.transition = "all 0.22s cubic-bezier(0.3, 0.7, 0.4, 1)";
+  snowN.style.transform = "rotate(125deg)";
+  depN.style.transform = "rotate(-170deg)";
+  sweN.style.transform = "rotate(170deg)";
+  dot.style.transform = "translate(0px, 0px)";
+  line.setAttribute("x2", "150"); line.setAttribute("y2", "150");
+  document.getElementById("snow-24h-val").textContent = t.snow24 === null ? "—" : "0";
+  for (let s = 0; s < 14; s++) {
+    document.getElementById(`halo-seg-${s}`).style.transitionDelay = s < lastLitSegments ? `${s * 26}ms` : "0ms";
+  }
+  setTimeout(() => {
+    if (gen !== sweepGen) return;
+    settlePointers(t);
+    countHero(t.snow24);
+    setTimeout(() => { if (gen === sweepGen) clearHaloDelays(); }, 1100);
+  }, 240);
 }
 
 function avyBadge(zone, a) {
@@ -121,150 +445,161 @@ function avyBadge(zone, a) {
   const lvl = (a.danger || "").toLowerCase();
   const cls = lvl === "low" ? "sage" : lvl === "moderate" ? "mustard"
     : lvl === "extreme" ? "plain" : lvl === "no rating" ? "plain" : "red";
-  return `<a class="badge ${cls}" href="${a.link || "#"}" target="_blank" rel="noopener" title="${(a.travel_advice || "").replace(/"/g, "&quot;")}">${zone} · ${a.danger}</a>`;
+  const tip = (a.travel_advice || "").replace(/"/g, "&quot;");
+  return `<a class="badge ${cls}" href="${a.link || "#"}" target="_blank" rel="noopener" title="${tip}">${zone} · ${a.danger}</a>`;
+}
+
+function renderIntel(r, freezeFt) {
+  const el = document.getElementById("intel-line");
+  const avy = Object.entries(r.avalanche || {}).map(([zone, a]) => avyBadge(zone, a)).join("");
+  const flag = r.precip_flag || {};
+  const p0 = (r.nws && r.nws.periods_48h && r.nws.periods_48h[0]) || {};
+  const bearing = ridgeBearing(r.id);
+  const parts = [];
+  if (avy) parts.push(avy);
+  const flagShort = { none: "DRY 48H", "all-snow": "ALL SNOW", mixed: "RAIN/SNOW MIX", rain: "RAIN RISK" }[flag.level];
+  if (flagShort) {
+    const col = flag.level === "rain" ? "#ff6a45" : flag.level === "mixed" ? "#f5b82e" : "#7ef9d4";
+    parts.push(`<span style="color:${col}">●</span><span>${flagShort}</span>`);
+  }
+  if (p0.short) parts.push(`<span>NWS ${p0.name || ""}: ${p0.short}${p0.temp_f !== null && p0.temp_f !== undefined ? ` · ${p0.temp_f}°F` : ""}</span>`);
+  if (freezeFt !== null) parts.push(`<span>FRZ ${(Math.round(freezeFt / 100) / 10).toFixed(1)}k</span>`);
+  if (bearing !== null) parts.push(`<span>RIDGE ${String(Math.round(bearing)).padStart(3, "0")}°</span>`);
+  el.innerHTML = parts.join("");
 }
 
 function renderUpdated() {
   const [ago, mins] = relTime(DATA.generated_at_utc);
   const dt = new Date(DATA.generated_at_utc);
   document.getElementById("updated").textContent = "Updated " + ago;
-  document.getElementById("updatedSub").textContent =
-    dt.toLocaleString("en-US", { timeZone: "America/Boise", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " MT";
+  try {
+    document.getElementById("updatedSub").textContent =
+      dt.toLocaleString("en-US", { timeZone: "America/Boise", weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) + " MT";
+  } catch (e) { /* keep default sub */ }
   document.getElementById("statusDot").className = "status-dot " + (mins < 180 ? "ok" : mins < 720 ? "stale" : "bad");
 }
 
-function getPowderThreshold() {
-  return Number(localStorage.getItem("powderThreshold") || 6);
-}
-
-function isPowderHit(s24, s48, thresh = getPowderThreshold()) {
-  return (s24 != null && s24 >= thresh) || (s48 != null && s48 >= thresh);
-}
+const getPowderThreshold = () => Number(localStorage.getItem("powderThreshold") || 6);
+const isPowderHit = (s24, s48, thresh = getPowderThreshold()) =>
+  (s24 != null && s24 >= thresh) || (s48 != null && s48 >= thresh);
 
 function renderPowderBanner() {
   const thresh = getPowderThreshold();
   document.querySelectorAll("#thresholdBar .btn").forEach((b) => {
-    const active = Number(b.dataset.thresh) === thresh;
-    b.classList.toggle("btn-primary", active);
-    b.setAttribute("aria-pressed", String(active));
+    const on = Number(b.dataset.thresh) === thresh;
+    b.classList.toggle("btn-primary", on);
+    b.setAttribute("aria-pressed", String(on));
   });
-
   const hits = DATA.resorts.filter((r) => {
-    const c = r.current || {};
-    const p48 = r.projected_48h || {};
-    return isPowderHit(c.snow_24h_in, c.snow_48h_in, thresh) || isPowderHit(null, p48.high_in, thresh);
+    const cc = r.current || {}, p48 = r.projected_48h || {};
+    return isPowderHit(cc.snow_24h_in, cc.snow_48h_in, thresh) || isPowderHit(null, p48.high_in, thresh);
   });
-
   const banner = document.getElementById("powderBanner");
-  if (!hits.length) {
-    banner.hidden = true;
-    return;
-  }
+  if (!hits.length) { banner.hidden = true; return; }
   banner.hidden = false;
-  const names = hits.map((r) => r.name).join(", ");
   document.getElementById("powderBannerText").innerHTML =
-    `<span class="mono">POWDER DAY (${thresh}″+)</span> — ${names}`;
-  SPR.drawPowderBadge(document.getElementById("powderBannerIcon"), thresh >= 12 ? "big" : "pow", 20);
+    `<span class="mono-tag">POWDER DAY (${thresh}″+)</span> — ${hits.map((r) => r.name).join(", ")}`;
 }
 
-function renderCards() {
-  stopFires.splice(0).forEach((stop) => stop());
+function renderSnotel() {
   const thresh = getPowderThreshold();
-  document.getElementById("cards").innerHTML = DATA.resorts.map((r) => {
-    const c = r.current, h = r.hrrr;
-    const hit = isPowderHit(c.snow_24h_in, c.snow_48h_in, thresh) || isPowderHit(null, r.projected_48h?.high_in, thresh);
-    const [badgeCls, badgeLabel] = FLAG_BADGE[r.precip_flag.level] || FLAG_BADGE.unknown;
-    const gust = maxGust(h.hours || []);
-    const fl = currentFreeze(h.hours || []);
-    const samples = (RIDGES && RIDGES[r.id] && RIDGES[r.id].samples) || syntheticProfile(r.id, r.base_ft, r.summit_ft);
-    const [fireLevel, fireLabel] = fireFor(r.projected_48h.high_in);
-    const avy = Object.entries(r.avalanche || {}).map(([zone, a]) => avyBadge(zone, a)).join("");
-    const showFlag = r.precip_flag && r.precip_flag.level !== "dry" && r.precip_flag.level !== "unknown";
+  const activeId = activeResort().id;
+  const fmtBest = (b) => (b && b.in != null ? `${b.in}″ <span class="station-id">(${b.year})</span>` : "—");
+  const fmtNorm = (depth, avg10) => {
+    if (depth == null || !avg10 || avg10 <= 0) return "—";
+    const pct = Math.round((depth / avg10) * 100);
+    const w = clamp(Math.round((pct / 150) * 100), 4, 100);
+    const cls = pct >= 100 ? "norm-good" : pct >= 85 ? "" : "norm-low";
+    return `<span class="norm-cell ${cls}"><span class="norm-bar"><span class="norm-fill" style="width:${w}%"></span></span><span>${pct}%</span></span>`;
+  };
+  const fmtDensity = (s) => {
+    const word = snowWord(s.density_pct);
+    if (s.slr == null) return word;
+    return `<span>${s.slr}:1 · ${word}</span>`;
+  };
+  document.getElementById("snotel").innerHTML = DATA.resorts.map((r) => {
+    const frz = currentFreeze((r.hrrr && r.hrrr.hours) || []);
+    const meta = `BASE ${r.base_ft.toLocaleString()}' – SUMMIT ${r.summit_ft.toLocaleString()}' · FRZ ${frz === null ? "—" : frz.toLocaleString() + "'"}`;
     return `
-    <article class="resort-card${hit ? " powder-hit" : ""}">
-      <div class="resort-head">
-        <h3 class="resort-name"><span class="resort-dot" style="background:${resortColor(r.id)}"></span>${r.name}</h3>
-        ${hit ? `<span class="powder-tag"><canvas data-pow-badge="${thresh >= 12 ? "big" : "pow"}" width="12" height="12" aria-hidden="true"></canvas>POWDER</span>` : ""}
-        ${showFlag ? `<span class="badge ${badgeCls}"><span class="bdot"></span>${badgeLabel}</span>` : ""}
-      </div>
-      ${ridgeSVG(r, samples, fl)}
-      <div class="hero-row">
-        <div>
-          <div class="hero-snow tnum">${fmt(c.snow_24h_in, "″")}</div>
-          <div class="hero-cap">new in 24h</div>
-        </div>
-        <dl class="hero-stats">
-          <div><dt>Temp</dt><dd class="tnum">${fmt(c.temp_f, "°F")}</dd></div>
-          <div><dt>Base</dt><dd class="tnum">${fmt(c.depth_in, "″")}</dd></div>
-          <div><dt>48h</dt><dd class="tnum">${fmt(c.snow_48h_in, "″")}</dd></div>
-          <div><dt>Gusts</dt><dd class="tnum">${fmt(gust, " mph")}</dd></div>
-        </dl>
-      </div>
-      <ul class="ledger tnum">
-        <li><span class="k">Next 48h</span><span class="v" style="display:inline-flex;align-items:center;gap:6px"><canvas data-fire="${fireLevel}" width="14" height="14" aria-hidden="true"></canvas>${fmt(r.projected_48h.low_in, "″")} – ${fmt(r.projected_48h.high_in, "″")}</span></li>
-        <li><span class="k">Snow quality</span><span class="v">${snowWord(c.density_pct)}</span></li>
-      </ul>
-      ${avy ? `<div class="avy-row">${avy}</div>` : ""}
-    </article>`;
+    <tr class="group"><td colspan="12" style="color:${resortColor(r.id)}">${r.name}<span class="gmeta">${meta}</span></td></tr>
+    ${r.snotel.map((s) => {
+      const h = s.history || {};
+      const hit = isPowderHit(s.snow_24h_in, s.snow_48h_in, thresh);
+      const active = r.id === activeId ? " active-row" : "";
+      return `
+    <tr class="data${hit ? " powder-hit" : ""}${active}" data-mtn="${r.id}">
+      <td><strong>${s.label}</strong> <span class="station-id">#${s.triplet.split(":")[0]}</span>
+        ${s.error ? `<span class="err">Sensor error</span>` : ""}</td>
+      <td class="r"><strong>${fmt(s.depth_in, "″")}</strong></td>
+      <td class="r">${fmt(s.swe_in, "″")}</td>
+      <td class="r">${fmt(s.temp_f, "°F")}</td>
+      <td class="r"><strong>${fmt(s.snow_24h_in, "″")}</strong></td>
+      <td class="r"><strong>${fmt(s.snow_48h_in, "″")}</strong></td>
+      <td class="r">${fmtDensity(s)}</td>
+      <td class="r">${fmt(h.y1_in, "″")}</td>
+      <td class="r">${fmt(h.avg_5y_in, "″")}</td>
+      <td class="r">${fmt(h.avg_10y_in, "″")}</td>
+      <td class="r">${fmtNorm(s.depth_in, h.avg_10y_in)}</td>
+      <td class="r">${fmtBest(h.best)}</td>
+    </tr>`;
+    }).join("")}`;
   }).join("");
-  document.querySelectorAll("[data-fire]").forEach((cv) => stopFires.push(SPR.startFire(cv, cv.dataset.fire)));
-  document.querySelectorAll("[data-pow-badge]").forEach((cv) => SPR.drawPowderBadge(cv, cv.dataset.powBadge, 14));
+  document.querySelectorAll("#snotel tr.data").forEach((row) => {
+    row.addEventListener("click", () => {
+      currentSelection = row.dataset.mtn;
+      renderDashboard(true);
+      renderSnotel();
+    });
+  });
 }
 
 function renderToggles() {
   const el = document.getElementById("chartToggles");
   el.innerHTML = DATA.resorts.map((r) => `
-    <button data-resort="${r.id}" aria-pressed="${activeResorts.has(r.id)}" class="btn chip">
-      <span class="cdot" style="background:${resortColor(r.id)}"></span>${r.name.split(" ")[0]}
+    <button data-resort="${r.id}" aria-pressed="${activeResorts.has(r.id)}" class="btn chip${activeResorts.has(r.id) ? " btn-primary" : ""}">
+      <span class="cdot" style="background:${resortColor(r.id)}"></span>${SHORT_NAME[r.id] || r.name.split(" ")[0]}
     </button>`).join("");
   el.querySelectorAll("button").forEach((btn) => btn.addEventListener("click", () => {
     const id = btn.dataset.resort;
     if (activeResorts.has(id) && activeResorts.size === 1) return;
     activeResorts.has(id) ? activeResorts.delete(id) : activeResorts.add(id);
     const on = activeResorts.has(id);
-    btn.setAttribute("aria-pressed", on);
+    btn.setAttribute("aria-pressed", String(on));
     btn.classList.toggle("btn-primary", on);
     renderChart();
   }));
-  el.querySelectorAll("button").forEach((btn) => {
-    if (btn.getAttribute("aria-pressed") === "true") btn.classList.add("btn-primary");
-  });
 }
 
 function renderChart() {
-  const dark = SPR.isDark();
   const shown = DATA.resorts.filter((r) => activeResorts.has(r.id));
   const ref = shown[0] || DATA.resorts[0];
   const labels = ref.hrrr.hours.map((h) => (h.t.length > 13 ? h.t.slice(5, 13).replace("T", " ") : h.t));
-  const grid = dark ? "rgba(239,231,214,0.08)" : "rgba(59,47,43,0.10)";
-  const tick = dark ? "#a39487" : "#6c574c";
-  const legend = dark ? "#efe7d6" : "#3b2f2b";
-  const bars = dark ? "rgba(239,231,214,0.16)" : "rgba(59,47,43,0.18)";
+  const grid = "rgba(255,255,255,0.08)", tick = "#71717a", legend = "#e4e4e7", bars = "rgba(232,197,71,0.20)";
   const datasets = [];
   for (const r of shown) {
     const col = resortColor(r.id);
     datasets.push({ label: r.name, data: r.hrrr.hours.map((h) => h.freeze_ft),
-      borderColor: col, borderWidth: 2, pointRadius: 0, tension: 0.25, yAxisID: "y" });
+      borderColor: col, borderWidth: 1.5, pointRadius: 0, tension: 0.3, yAxisID: "y" });
     datasets.push({ label: `${r.name} base`, data: labels.map(() => r.base_ft),
-      borderColor: col, borderDash: [3, 4], borderWidth: 1.25, pointRadius: 0, yAxisID: "y" });
+      borderColor: col, borderDash: [2, 4], borderWidth: 1, pointRadius: 0, yAxisID: "y" });
     datasets.push({ label: `${r.name} summit`, data: labels.map(() => r.summit_ft),
-      borderColor: col, borderDash: [9, 4], borderWidth: 1.25, pointRadius: 0, yAxisID: "y" });
+      borderColor: col, borderDash: [7, 4], borderWidth: 1, pointRadius: 0, yAxisID: "y" });
     datasets.push({ label: `${r.name} precip`, data: r.hrrr.hours.map((h) => h.precip_mm),
       type: "bar", backgroundColor: bars, borderWidth: 0, yAxisID: "y1", barPercentage: 0.9, categoryPercentage: 0.9 });
   }
   if (chart) chart.destroy();
-  Chart.defaults.font.family = '"Courier Prime", ui-monospace, Menlo, monospace';
+  Chart.defaults.font.family = '"Inter", -apple-system, sans-serif';
   chart = new Chart(document.getElementById("freezeChart"), {
     type: "line",
     data: { labels, datasets },
     options: {
       responsive: true, maintainAspectRatio: false,
       interaction: { mode: "index", intersect: false },
-      plugins: { legend: { onClick: null, labels: { color: legend, boxWidth: 22, boxHeight: 8,
-        font: { size: 12, weight: "700", family: '"Vesper Libre", Georgia, serif' }, padding: 16,
+      plugins: { legend: { onClick: null, labels: { color: legend, boxWidth: 18, boxHeight: 2,
+        font: { size: 10, weight: "600" }, padding: 14,
         filter: (item) => DATA.resorts.some((r) => r.name === item.text) } } },
       scales: {
-        x: { ticks: { color: tick, maxTicksLimit: window.innerWidth < 640 ? 6 : 12, font: { size: 11 } }, grid: { color: grid } },
+        x: { ticks: { color: tick, maxTicksLimit: window.innerWidth < 640 ? 6 : 10, font: { size: 10 } }, grid: { color: grid } },
         y: { title: { display: true, text: "feet", color: tick, font: { size: 11 } },
              ticks: { color: tick, font: { size: 11 } }, grid: { color: grid } },
         y1: { position: "right", title: { display: true, text: "mm", color: tick, font: { size: 11 } },
@@ -282,88 +617,45 @@ function renderTabs() {
     if (tab === "briefing") {
       const b = DATA.briefing;
       body.innerHTML = b
-        ? `<p class="disc-meta">Corridor call · ${b.provider}</p><p class="briefing-prose">${b.text}</p>`
-        : `<p class="briefing-prose" style="color:var(--ink-muted)">No AI briefing in this build — the raw NWS discussions carry the full picture. Set <span style="font-family:var(--mono)">GEMINI_API_KEY</span> in repo secrets to enable the corridor call.</p>`;
+        ? `<p class="tab-meta">Corridor call · ${b.provider}</p><p class="briefing-prose">${b.text}</p>`
+        : `<p class="briefing-prose" style="color:#a1a1aa">No corridor call in this build.</p>`;
     } else {
       const afd = DATA.afds[tab] || {};
       body.innerHTML = afd.text
-        ? `<p class="disc-meta">Issued ${afd.issued ?? "unknown"}</p><pre class="afd-pre">${afd.text.replace(/</g, "&lt;")}</pre>`
-        : `<p class="briefing-prose" style="color:var(--red)">Discussion unavailable: ${afd.error ?? "unknown error"}</p>`;
+        ? `<p class="tab-meta">Issued ${afd.issued ?? "unknown"}</p><pre class="afd-pre">${afd.text.replace(/</g, "&lt;")}</pre>`
+        : `<p class="briefing-prose" style="color:#ff6a45">Discussion unavailable: ${afd.error ?? "unknown error"}</p>`;
     }
   }
   btns.forEach((b) => b.addEventListener("click", () => show(b.dataset.tab)));
   show("briefing");
 }
 
-function renderSnotel() {
-  const thresh = getPowderThreshold();
-  const fmtBest = (b) => (b && b.in != null ? `${b.in}″ <span class="station-id">(${b.year})</span>` : "—");
-  const fmtNorm = (depth, avg10) => {
-    if (depth == null || !avg10 || avg10 <= 0) return "—";
-    const pct = Math.round((depth / avg10) * 100);
-    const w = Math.min(100, Math.max(4, Math.round((pct / 150) * 100)));
-    const cls = pct >= 110 ? "norm-good" : pct >= 85 ? "norm-mid" : "norm-low";
-    return `<span class="norm-cell ${cls}"><span class="norm-bar"><span class="norm-fill" style="width:${w}%"></span></span><span>${pct}%</span></span>`;
-  };
-  const fmtDensity = (s) => {
-    const word = snowWord(s.density_pct);
-    if (s.slr == null) return word;
-    const q = s.slr >= 15 ? "blower" : s.slr <= 9 ? "wet" : "pack";
-    return `<span class="crystal-cell"><canvas data-crystal="${q}" width="10" height="10" aria-hidden="true"></canvas><span>${s.slr}:1 ${word}</span></span>`;
-  };
-  document.getElementById("snotel").innerHTML = DATA.resorts.map((r) => `
-    <tr class="group"><td colspan="12" style="color:${resortColor(r.id)}">${r.name}</td></tr>
-    ${r.snotel.map((s) => {
-      const h = s.history || {};
-      const hit = isPowderHit(s.snow_24h_in, s.snow_48h_in, thresh);
-      return `
-    <tr class="data${hit ? " powder-hit" : ""}">
-      <td><strong>${s.label}</strong> <span class="station-id mono">#${s.triplet.split(":")[0]}</span>
-        ${s.error ? `<span class="err" style="display:block">Sensor error</span>` : ""}</td>
-      <td class="r mono"><strong>${fmt(s.depth_in, "″")}</strong></td>
-      <td class="r mono">${fmt(s.swe_in, "″")}</td>
-      <td class="r mono">${fmt(s.temp_f, "°F")}</td>
-      <td class="r mono"><strong>${fmt(s.snow_24h_in, "″")}</strong></td>
-      <td class="r mono"><strong>${fmt(s.snow_48h_in, "″")}</strong></td>
-      <td class="r mono">${fmtDensity(s)}</td>
-      <td class="r mono">${fmt(h.y1_in, "″")}</td>
-      <td class="r mono">${fmt(h.avg_5y_in, "″")}</td>
-      <td class="r mono">${fmt(h.avg_10y_in, "″")}</td>
-      <td class="r mono">${fmtNorm(s.depth_in, h.avg_10y_in)}</td>
-      <td class="r mono">${fmtBest(h.best)}</td>
-    </tr>`;
-    }).join("")}`).join("");
-  document.querySelectorAll("[data-crystal]").forEach((cv) => SPR.drawCrystal(cv, cv.dataset.crystal, 12));
-}
-
 function renderAll() {
-  renderUpdated(); renderPowderBanner(); renderCards(); renderToggles(); renderChart(); renderTabs(); renderSnotel();
+  renderUpdated(); renderPowderBanner(); renderDashboard(true); renderSnotel();
+  renderToggles(); renderChart(); renderTabs();
 }
 
 document.querySelectorAll("#thresholdBar .btn").forEach((b) => {
   b.addEventListener("click", () => {
     localStorage.setItem("powderThreshold", b.dataset.thresh);
-    if (DATA) {
-      renderPowderBanner();
-      renderCards();
-      renderSnotel();
-    }
+    if (DATA) { renderPowderBanner(); renderDashboard(); renderSnotel(); }
+  });
+});
+document.querySelectorAll(".gear-btn").forEach((b) => {
+  b.addEventListener("click", () => {
+    currentSelection = b.dataset.mtn;
+    if (DATA) { renderDashboard(true); renderSnotel(); }
   });
 });
 
-SPR.initEmblem(document.getElementById("emblem"), document.getElementById("brandLockup"));
-const stopHorse = SPR.startHorse(document.getElementById("horse"));
-
 Promise.all([
-  fetch("data/forecast.json").then((r) => r.json()),
-  fetch("data/ridges.json").then((r) => r.json()).catch(() => null),
-])
-  .then(([data, ridges]) => {
-    DATA = data;
-    RIDGES = ridges;
-    stopHorse();
+  fetch("data/forecast.json").then((r) => { if (!r.ok) throw new Error(`forecast.json ${r.status}`); return r.json(); }),
+  fetch("data/ridges.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+]).then(([data, ridges]) => {
+    DATA = data; RIDGES = ridges || {};
     document.getElementById("loader").hidden = true;
     document.getElementById("content").hidden = false;
+    initGaugeMarkings();
     renderAll();
     setInterval(renderUpdated, 60000);
     let rzT = null;
@@ -371,10 +663,8 @@ Promise.all([
       clearTimeout(rzT);
       rzT = setTimeout(() => { if (DATA) renderChart(); }, 250);
     });
-    SPR.onThemeChange(() => { if (DATA) { renderCards(); renderToggles(); renderChart(); renderSnotel(); } });
   })
   .catch((e) => {
-    stopHorse();
     document.getElementById("statusDot").className = "status-dot bad";
     document.getElementById("updated").textContent = "Couldn't load data";
     document.getElementById("updatedSub").textContent = String(e).slice(0, 80);
