@@ -135,12 +135,14 @@ function initGaugeMarkings() {
     const isMid = Number.isInteger(val) && !isMajor;
     const p1 = polarToCartesian(200, 200, 178, angle);
     const p2 = polarToCartesian(200, 200, isMajor ? 162 : isMid ? 169 : 173, angle);
-    let c = "rgba(255,255,255,0.38)";
-    if (val >= 12) c = "#ff4518"; else if (val >= 6) c = "#e8c547"; else if (isMajor) c = "#e4e4e7";
+    const zone = val >= 12 ? ["#6cb8ff", "rgba(108,184,255,0.45)"]
+      : val >= 6 ? ["#ffd23f", "rgba(255,210,63,0.45)"]
+      : ["#ff6a45", "rgba(255,106,69,0.45)"];
+    const c = (isMajor || isMid) ? zone[0] : zone[1];
     html += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${c}" stroke-width="${isMajor ? 2.1 : 1}" stroke-linecap="round" />`;
     if (isMajor) {
       const lp = polarToCartesian(200, 200, 143, angle);
-      const tc = val >= 12 ? "#ff6a45" : val >= 6 ? "#f0d365" : "#f4f4f6";
+      const tc = val >= 12 ? "#6cb8ff" : val >= 6 ? "#ffd23f" : "#ff6a45";
       html += `<text x="${lp.x.toFixed(1)}" y="${(lp.y + 5).toFixed(1)}" text-anchor="middle" fill="${tc}" font-size="14.5" font-weight="600" class="mono">${val}</text>`;
     }
   }
@@ -164,10 +166,10 @@ function initGaugeMarkings() {
     const p1 = polarToCartesian(150, 150, 130, angle);
     const p2 = polarToCartesian(150, 150, labeled ? 117 : 123, angle);
     const deep = v >= 80;
-    html += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${deep ? "#e8c547" : labeled ? "#e4e4e7" : "rgba(255,255,255,0.42)"}" stroke-width="${labeled ? 1.9 : 1}" stroke-linecap="round" />`;
+    html += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${deep ? "#6cb8ff" : labeled ? "#e4e4e7" : "rgba(255,255,255,0.42)"}" stroke-width="${labeled ? 1.9 : 1}" stroke-linecap="round" />`;
     if (labeled) {
       const lp = polarToCartesian(150, 150, 103, angle);
-      html += `<text x="${lp.x.toFixed(1)}" y="${(lp.y + 4).toFixed(1)}" text-anchor="middle" fill="${deep ? "#f0d365" : "#f4f4f6"}" font-size="11" font-weight="600" class="mono">${v}</text>`;
+      html += `<text x="${lp.x.toFixed(1)}" y="${(lp.y + 4).toFixed(1)}" text-anchor="middle" fill="${deep ? "#6cb8ff" : "#f4f4f6"}" font-size="11" font-weight="600" class="mono">${v}</text>`;
     }
   }
   depthG.innerHTML = html;
@@ -180,10 +182,10 @@ function initGaugeMarkings() {
     const p1 = polarToCartesian(150, 150, 130, angle);
     const p2 = polarToCartesian(150, 150, labeled ? 117 : 123, angle);
     const deep = v >= 20;
-    html += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${deep ? "#e8c547" : labeled ? "#e4e4e7" : "rgba(255,255,255,0.42)"}" stroke-width="${labeled ? 1.9 : 1}" stroke-linecap="round" />`;
+    html += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${deep ? "#e8c547" : labeled ? "#a8bdd6" : "rgba(255,255,255,0.42)"}" stroke-width="${labeled ? 1.9 : 1}" stroke-linecap="round" />`;
     if (labeled && v !== 0) { // shared "0" already drawn at top by the depth scale
       const lp = polarToCartesian(150, 150, 103, angle);
-      html += `<text x="${lp.x.toFixed(1)}" y="${(lp.y + 4).toFixed(1)}" text-anchor="middle" fill="${deep ? "#f0d365" : "#d4d4d8"}" font-size="11" font-weight="600" class="mono">${v}</text>`;
+      html += `<text x="${lp.x.toFixed(1)}" y="${(lp.y + 4).toFixed(1)}" text-anchor="middle" fill="${deep ? "#f0d365" : "#a8bdd6"}" font-size="11" font-weight="600" class="mono">${v}</text>`;
     }
   }
   sweG.innerHTML = html;
@@ -193,8 +195,8 @@ function initGaugeMarkings() {
   html = "";
   for (let o = -108; o <= 108; o += 12) {
     if (Math.abs(o) < 6) continue;
-    html += `<line x1="${150 + o}" y1="147" x2="${150 + o}" y2="153" stroke="rgba(255,255,255,0.22)" stroke-width="1" />`;
-    html += `<line x1="147" y1="${150 + o}" x2="153" y2="${150 + o}" stroke="rgba(255,255,255,0.22)" stroke-width="1" />`;
+    html += `<line x1="${150 + o}" y1="147" x2="${150 + o}" y2="153" stroke="rgba(147,178,219,0.30)" stroke-width="1" />`;
+    html += `<line x1="147" y1="${150 + o}" x2="153" y2="${150 + o}" stroke="rgba(147,178,219,0.30)" stroke-width="1" />`;
   }
   wt.innerHTML = html;
   const wg = document.getElementById("wind-graduations");
@@ -273,26 +275,23 @@ function renderDashboard(sweep = false) {
   const freezeEl = document.getElementById("housing-freeze-elev");
   freezeEl.textContent = freezeFt === null ? "—" : `${freezeFt.toLocaleString()}'`;
 
-  // Halo state: ice-blue all-snow -> amber base-mix -> red deep/high-freeze
+  // Halo: rain = red, mix = yellow, snow = blue.
   const hasFreeze = freezeFt !== null;
   const isHighFreeze = hasFreeze && freezeFt >= r.summit_ft - 300;
   const isBaseMix = hasFreeze && freezeFt > r.base_ft && !isHighFreeze;
-  const isDeepPowder = (snow24 || 0) >= 12 && !isBaseMix && !isHighFreeze;
-  let haloPrimary = "#5ce1e6", haloSecondary = "#7ef9d4", litSegments = 6;
-  if (isHighFreeze) { haloPrimary = "#ff4518"; haloSecondary = "#ff6a45"; litSegments = 14; }
-  else if (isDeepPowder) { haloPrimary = "#ff4518"; haloSecondary = "#f5b82e"; litSegments = 14; }
-  else if (isBaseMix) { haloPrimary = "#f5b82e"; haloSecondary = "#ff8c42"; litSegments = 10; }
-  else if ((snow24 || 0) >= 6) { haloPrimary = "#5ce1e6"; haloSecondary = "#e8c547"; litSegments = 10; }
-  freezeEl.style.color = !hasFreeze ? "#71717a" : isHighFreeze ? "#ff4518" : isBaseMix ? "#f5b82e" : "#7ef9d4";
+  let haloPrimary = "#5ce1e6", litCount = 14;
+  if (isHighFreeze) { haloPrimary = "#ff4518"; litCount = 4; }
+  else if (isBaseMix) { haloPrimary = "#ffd23f"; litCount = 9; }
+  freezeEl.style.color = !hasFreeze ? "#71717a" : isHighFreeze ? "#ff4518" : isBaseMix ? "#ffd23f" : "#5ce1e6";
   freezeEl.style.fontWeight = isHighFreeze || isBaseMix ? "600" : "500";
   document.getElementById("halo-ambient-glow").style.backgroundColor = haloPrimary;
   document.getElementById("halo-legend-dot").style.backgroundColor = haloPrimary;
   document.getElementById("left-rim-halo").setAttribute("stroke", haloPrimary);
-  lastLitSegments = litSegments;
+  lastLitSegments = litCount;
   for (let s = 0; s < 14; s++) {
     const seg = document.getElementById(`halo-seg-${s}`);
-    if (s < litSegments) {
-      seg.setAttribute("stroke", s >= litSegments - 2 ? haloSecondary : haloPrimary);
+    if (s < litCount) {
+      seg.setAttribute("stroke", haloPrimary);
       seg.setAttribute("opacity", "0.95");
     } else {
       seg.setAttribute("stroke", "rgba(255,255,255,0.08)");
@@ -306,24 +305,24 @@ function renderDashboard(sweep = false) {
   const arcLen = 151, stormFrac = clamp(storm72 / 24, 0, 1);
   const prog = document.getElementById("storm-72h-progress");
   prog.setAttribute("stroke-dashoffset", (arcLen * (1 - stormFrac)).toFixed(1));
-  prog.setAttribute("stroke", haloPrimary);
+  prog.setAttribute("stroke", "#5ce1e6");
   const stormLabel = document.getElementById("storm-72h-label");
   stormLabel.textContent = `${storm72} in`;
-  stormLabel.setAttribute("fill", haloPrimary);
+  stormLabel.setAttribute("fill", "#5ce1e6");
 
   // External housing pills + elevation bars
   const powderPill = document.getElementById("ext-powder-pill");
   const s24v = snow24 || 0;
-  if (s24v >= 12) setPill(powderPill, '12"+ DEEP', "#ff4518", "rgba(255,69,24,0.09)");
+  if (s24v >= 12) setPill(powderPill, '12"+ DEEP', "#ffd23f", "rgba(255,210,63,0.10)");
   else if (s24v >= 6) setPill(powderPill, '6"+ POWDER', "#e8c547", "rgba(232,197,71,0.08)");
   else if (s24v >= 3) setPill(powderPill, '3"+ DUST', "#5ce1e6", "rgba(92,225,230,0.08)");
-  else setPill(powderPill, "BASE BUILD", "#52525b", "rgba(255,255,255,0.03)");
+  else setPill(powderPill, "BASE BUILD", "#5b8def", "rgba(91,141,239,0.08)");
   const freezePill = document.getElementById("ext-freeze-pill");
   let barColors;
   if (!hasFreeze) { setPill(freezePill, "FRZ —", "#71717a", "rgba(255,255,255,0.03)"); barColors = ["#3f3f46", "#3f3f46", "#3f3f46", "#3f3f46"]; }
   else if (isHighFreeze) { setPill(freezePill, "HIGH FREEZE", "#ff4518", "rgba(255,69,24,0.09)"); barColors = ["#ff4518", "#ff4518", "#ff4518", "#ff4518"]; }
-  else if (isBaseMix) { setPill(freezePill, "BASE MIX", "#f5b82e", "rgba(245,184,46,0.09)"); barColors = ["#ff4518", "#f5b82e", "#5ce1e6", "#5ce1e6"]; }
-  else { setPill(freezePill, "ALL SNOW", "#4cd964", "rgba(76,217,100,0.07)"); barColors = ["#4cd964", "#4cd964", "#4cd964", "#4cd964"]; }
+  else if (isBaseMix) { setPill(freezePill, "BASE MIX", "#ffd23f", "rgba(255,210,63,0.10)"); barColors = ["#ff4518", "#ffd23f", "#5ce1e6", "#5ce1e6"]; }
+  else { setPill(freezePill, "ALL SNOW", "#5ce1e6", "rgba(92,225,230,0.08)"); barColors = ["#5ce1e6", "#5ce1e6", "#5ce1e6", "#5ce1e6"]; }
   barColors.forEach((col, i) => { document.getElementById(`elev-bar-${i}`).style.backgroundColor = col; });
 
   // Left dual instrument: depth needle (left scale) + SWE needle (right scale)
@@ -459,7 +458,7 @@ function renderIntel(r, freezeFt) {
   if (avy) parts.push(avy);
   const flagShort = { none: "DRY 48H", "all-snow": "ALL SNOW", mixed: "RAIN/SNOW MIX", rain: "RAIN RISK" }[flag.level];
   if (flagShort) {
-    const col = flag.level === "rain" ? "#ff6a45" : flag.level === "mixed" ? "#f5b82e" : "#7ef9d4";
+    const col = flag.level === "rain" ? "#ff6a45" : flag.level === "mixed" ? "#ffd23f" : "#5ce1e6";
     parts.push(`<span style="color:${col}">●</span><span>${flagShort}</span>`);
   }
   if (p0.short) parts.push(`<span>NWS ${p0.name || ""}: ${p0.short}${p0.temp_f !== null && p0.temp_f !== undefined ? ` · ${p0.temp_f}°F` : ""}</span>`);
