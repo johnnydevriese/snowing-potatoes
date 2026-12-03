@@ -124,7 +124,7 @@ function describeArc(cx, cy, radius, startAngle, endAngle) {
   return ["M", start.x, start.y, "A", radius, radius, 0, largeArcFlag, 0, end.x, end.y].join(" ");
 }
 
-/* Build dial markings once: ticks, numerals, halo segments, odometer strips. */
+/* Build dial markings once: ticks, numerals, halo segments. */
 function initGaugeMarkings() {
   // Center tachometer: 0–20", sweep -125°..125°
   const snowTicks = document.getElementById("snow-ticks");
@@ -190,28 +190,54 @@ function initGaugeMarkings() {
   }
   sweG.innerHTML = html;
 
-  // Right dial: crosshair micro-ticks every 5 mph within the 45 mph ring
-  const wt = document.getElementById("wind-axis-ticks");
-  html = "";
-  for (let o = -108; o <= 108; o += 12) {
-    if (Math.abs(o) < 6) continue;
-    html += `<line x1="${150 + o}" y1="147" x2="${150 + o}" y2="153" stroke="rgba(147,178,219,0.30)" stroke-width="1" />`;
-    html += `<line x1="147" y1="${150 + o}" x2="153" y2="${150 + o}" stroke="rgba(147,178,219,0.30)" stroke-width="1" />`;
-  }
-  wt.innerHTML = html;
-  const wg = document.getElementById("wind-graduations");
-  html = "";
-  [[186, 147, "15"], [222, 147, "30"], [114, 147, "-15"], [78, 147, "-30"],
-   [157, 117, "15"], [157, 81, "30"], [157, 189, "-15"], [157, 225, "-30"]].forEach(([x, y, t]) => {
-    html += `<text x="${x}" y="${y}" text-anchor="middle">${t}</text>`;
-  });
-  wg.innerHTML = html;
+  // Right dial: crosshair ticks + ring labels, repainted per render by paintWindScale().
+  paintWindScale(45);
 
-  // Odometer digit strips 0-9 plus a dash slot for missing data
-  ["odo-d0", "odo-d1", "odo-d2"].forEach((id) => {
-    document.getElementById(id).innerHTML =
-      Array.from({ length: 10 }, (_, d) => `<span>${d}</span>`).join("") + "<span>–</span>";
-  });
+}
+
+/* Wind-dial full scale: smallest multiple of 15 mph that fits every resort's
+   current sustained wind. Calm days get a sensitive 15 mph dial; rare 40+
+   blows still fit. Shared across resorts so dot positions stay comparable
+   when switching mountains. Gusts don't set the scale — the dot shows
+   sustained wind only (gusts are text in the readout). */
+function currentWindScale() {
+  let m = 0;
+  for (const r of DATA.resorts) {
+    const w = currentWind((r.hrrr && r.hrrr.hours) || []);
+    if (w.mph !== null && w.mph !== undefined) m = Math.max(m, w.mph);
+  }
+  return Math.max(15, Math.ceil(m / 15) * 15);
+}
+
+let windScalePainted = 0;
+/* Repaint wind-dial ticks + ring labels for a full-scale of `max` mph.
+   Rings sit at max/3 and 2*max/3 (r=36/72) plus the outer max ring (r=108),
+   so the outer labels always advertise the current scale. */
+function paintWindScale(max) {
+  if (max === windScalePainted) return;
+  windScalePainted = max;
+  const px = 108 / max;
+  let tick = 15;
+  for (const c of [1, 2, 5, 10, 15]) { if (c * px >= 9) { tick = c; break; } }
+  let html = "";
+  for (let m = tick; m < max; m += tick) {
+    for (const sgn of [1, -1]) {
+      const x = (150 + sgn * m * px).toFixed(1), y = (150 + sgn * m * px).toFixed(1);
+      html += `<line x1="${x}" y1="147" x2="${x}" y2="153" stroke="rgba(147,178,219,0.30)" stroke-width="1" />`;
+      html += `<line x1="147" y1="${y}" x2="153" y2="${y}" stroke="rgba(147,178,219,0.30)" stroke-width="1" />`;
+    }
+  }
+  document.getElementById("wind-axis-ticks").innerHTML = html;
+  const rings = [max / 3, (2 * max) / 3, max];
+  html = "";
+  for (const rv of rings) {
+    const t = String(Math.round(rv)), o = rv * px;
+    html += `<text x="${(150 + o).toFixed(1)}" y="147" text-anchor="middle">${t}</text>`;
+    html += `<text x="${(150 - o).toFixed(1)}" y="147" text-anchor="middle">-${t}</text>`;
+    html += `<text x="157" y="${(150 - o + 3).toFixed(1)}" text-anchor="middle">${t}</text>`;
+    html += `<text x="157" y="${(150 + o + 3).toFixed(1)}" text-anchor="middle">-${t}</text>`;
+  }
+  document.getElementById("wind-graduations").innerHTML = html;
 }
 
 function resortById(id) { return DATA.resorts.find((r) => r.id === id) || DATA.resorts[0]; }
@@ -233,21 +259,39 @@ function getBestCorridorId() {
 }
 const activeResort = () => resortById(currentSelection === "C" ? getBestCorridorId() : currentSelection);
 
-function updateOdometer(pct) {
-  const chars = pct === null || pct === undefined
-    ? ["–", "–", "–"]
-    : String(clamp(Math.round(pct), 0, 999)).padStart(3, "0").split("");
-  chars.forEach((ch, i) => {
-    const idx = ch === "–" ? 10 : parseInt(ch, 10);
-    document.getElementById(`odo-d${i}`).style.transform = `translateY(-${idx * 20}px)`;
-  });
-}
-
-function setPill(el, text, color, bg) {
+function setPill(el, text, color, bg, dim = false) {
   el.textContent = text;
   el.style.border = `1px solid ${color}`;
   el.style.color = color;
   el.style.background = bg;
+  el.classList.toggle("pill-dim", !!dim);
+  el.classList.toggle("pill-lit", !dim);
+}
+
+/* Concise top-bar summary: lock mode + mountain + 24h + freeze regime. */
+function renderActiveCall(r, snow24, freezeLabel) {
+  const el = document.getElementById("active-call-text");
+  if (!el) return;
+  const mode = currentSelection === "C" ? "AUTO" : "LOCK";
+  const snowTxt = snow24 === null || snow24 === undefined ? "—″/24H" : `${snow24}″/24H`;
+  el.textContent = `${mode} · ${r.name.toUpperCase()} · ${snowTxt} · ${freezeLabel}`;
+}
+
+function initHintsToggle() {
+  const btn = document.getElementById("hints-toggle");
+  if (!btn) return;
+  let saved = "on";
+  try { saved = localStorage.getItem("hintsMode") || "on"; } catch (e) { /* private mode */ }
+  const apply = (mode) => {
+    document.body.classList.toggle("hints-dim", mode === "dim");
+    btn.textContent = mode === "dim" ? "HINTS: DIM" : "HINTS: ON";
+    btn.setAttribute("aria-pressed", String(mode === "on"));
+    try { localStorage.setItem("hintsMode", mode); } catch (e) { /* private mode */ }
+  };
+  apply(saved === "dim" ? "dim" : "on");
+  btn.addEventListener("click", () => {
+    apply(document.body.classList.contains("hints-dim") ? "on" : "dim");
+  });
 }
 
 /* Render the full cluster, halo state, and external pills from live data. */
@@ -310,52 +354,71 @@ function renderDashboard(sweep = false) {
   stormLabel.textContent = `${storm72} in`;
   stormLabel.setAttribute("fill", "#5ce1e6");
 
-  // External housing pills + elevation bars
+  // External housing pills + elevation bars: only the firing state lights up.
   const powderPill = document.getElementById("ext-powder-pill");
   const s24v = snow24 || 0;
   if (s24v >= 12) setPill(powderPill, '12"+ DEEP', "#ffd23f", "rgba(255,210,63,0.10)");
   else if (s24v >= 6) setPill(powderPill, '6"+ POWDER', "#e8c547", "rgba(232,197,71,0.08)");
   else if (s24v >= 3) setPill(powderPill, '3"+ DUST', "#5ce1e6", "rgba(92,225,230,0.08)");
-  else setPill(powderPill, "BASE BUILD", "#5b8def", "rgba(91,141,239,0.08)");
+  else setPill(powderPill, "BASE BUILD", "#5b8def", "rgba(91,141,239,0.08)", true);
   const freezePill = document.getElementById("ext-freeze-pill");
-  let barColors;
-  if (!hasFreeze) { setPill(freezePill, "FRZ —", "#71717a", "rgba(255,255,255,0.03)"); barColors = ["#3f3f46", "#3f3f46", "#3f3f46", "#3f3f46"]; }
-  else if (isHighFreeze) { setPill(freezePill, "HIGH FREEZE", "#ff4518", "rgba(255,69,24,0.09)"); barColors = ["#ff4518", "#ff4518", "#ff4518", "#ff4518"]; }
-  else if (isBaseMix) { setPill(freezePill, "BASE MIX", "#ffd23f", "rgba(255,210,63,0.10)"); barColors = ["#ff4518", "#ffd23f", "#5ce1e6", "#5ce1e6"]; }
-  else { setPill(freezePill, "ALL SNOW", "#5ce1e6", "rgba(92,225,230,0.08)"); barColors = ["#5ce1e6", "#5ce1e6", "#5ce1e6", "#5ce1e6"]; }
+  let barColors, freezeLabel;
+  if (!hasFreeze) { setPill(freezePill, "FRZ —", "#71717a", "rgba(255,255,255,0.03)", true); freezeLabel = "FRZ —"; barColors = ["#3f3f46", "#3f3f46", "#3f3f46", "#3f3f46"]; }
+  else if (isHighFreeze) { setPill(freezePill, "HIGH FREEZE", "#ff4518", "rgba(255,69,24,0.09)"); freezeLabel = "HIGH FREEZE"; barColors = ["#ff4518", "#ff4518", "#ff4518", "#ff4518"]; }
+  else if (isBaseMix) { setPill(freezePill, "BASE MIX", "#ffd23f", "rgba(255,210,63,0.10)"); freezeLabel = "BASE MIX"; barColors = ["#ff4518", "#ffd23f", "#5ce1e6", "#5ce1e6"]; }
+  else { setPill(freezePill, "ALL SNOW", "#5ce1e6", "rgba(92,225,230,0.08)"); freezeLabel = "ALL SNOW"; barColors = ["#5ce1e6", "#5ce1e6", "#5ce1e6", "#5ce1e6"]; }
   barColors.forEach((col, i) => { document.getElementById(`elev-bar-${i}`).style.backgroundColor = col; });
+  renderActiveCall(r, snow24, freezeLabel);
 
   // Left dual instrument: depth needle (left scale) + SWE needle (right scale)
   const depthAngle = (-(clamp(depth || 0, 0, 100) / 100) * 170).toFixed(1);
   const sweAngle = ((clamp(swe || 0, 0, 30) / 30) * 170).toFixed(1);
-  updateOdometer(pctNorm);
   document.getElementById("snowpack-external-readout").textContent =
     `${depth === null ? "—" : depth + "″"} DEPTH · ${swe === null ? "—" : swe + "″"} SWE`;
   const packSub = document.getElementById("snowpack-external-sub");
   packSub.textContent = pctNorm === null ? "10Y MEDIAN —" : `${pctNorm}% OF 10Y AVG`;
   packSub.style.color = pctNorm === null ? "#71717a" : pctNorm >= 100 ? "#4cd964" : "#e8c547";
 
-  // Right G instrument: wind-toward vector as crosswind / head components
+  // Right G instrument: wind-toward vector as crosswind / head components.
+  // Only the active axis/quadrant lights up; inactive axes stay dimmed.
   const wRead = document.getElementById("wind-external-readout");
   const wVec = document.getElementById("wind-external-vector");
-  const setAxisLabels = (mode) => {
-    document.getElementById("wind-axis-top").textContent = mode === "ridge" ? "HEAD" : "N";
-    document.getElementById("wind-axis-bottom").textContent = mode === "ridge" ? "TAIL" : "S";
-    document.getElementById("wind-axis-left").textContent = mode === "ridge" ? "−X" : "W";
-    document.getElementById("wind-axis-right").textContent = mode === "ridge" ? "+X" : "E";
+  const setAxis = (id, label, state) => {
+    const el = document.getElementById(id);
+    el.textContent = label;
+    el.setAttribute("fill", state === "lit" ? "#ffd23f" : state === "mid" ? "#a1a1aa" : "#52525b");
+    el.setAttribute("opacity", state === "lit" ? "1" : state === "mid" ? "0.75" : "0.55");
+  };
+  const paintWindAxes = (mode, comp) => {
+    const labels = mode === "ridge" ? ["HEAD", "TAIL", "−X", "+X"] : ["N", "S", "W", "E"];
+    if (!comp) {
+      setAxis("wind-axis-top", labels[0], "dim");
+      setAxis("wind-axis-bottom", labels[1], "dim");
+      setAxis("wind-axis-left", labels[2], "dim");
+      setAxis("wind-axis-right", labels[3], "dim");
+      return;
+    }
+    const hPair = comp.h >= 1 ? ["lit", "dim"] : comp.h <= -1 ? ["dim", "lit"] : ["mid", "mid"];
+    const xPair = comp.x >= 1 ? ["dim", "lit"] : comp.x <= -1 ? ["lit", "dim"] : ["mid", "mid"];
+    setAxis("wind-axis-top", labels[0], hPair[0]);
+    setAxis("wind-axis-bottom", labels[1], hPair[1]);
+    setAxis("wind-axis-left", labels[2], xPair[0]);
+    setAxis("wind-axis-right", labels[3], xPair[1]);
   };
   let windDx = 0, windDy = 0;
+  const scaleMax = currentWindScale();
+  paintWindScale(scaleMax);
   if (wind.mph === null || wind.mph < 1 || wind.dirDeg === null) {
-    setAxisLabels(ridgeBearing(r.id) === null ? "cardinal" : "ridge");
+    paintWindAxes(ridgeBearing(r.id) === null ? "cardinal" : "ridge", null);
     if (wind.mph !== null && wind.mph < 1) { wRead.textContent = "CALM"; wVec.textContent = "X +0 · H +0"; }
     else if (wind.mph !== null) { wRead.textContent = `${wind.mph} MPH · DIR —`; wVec.textContent = "X — · H —"; }
     else { wRead.textContent = "— MPH"; wVec.textContent = "X — · H —"; }
   } else {
     const comp = windComponents(wind.mph, wind.dirDeg, r.id);
-    const k = 108 / 45, mag = Math.hypot(comp.x, comp.h) || 1;
-    const sc = Math.min(1, 45 / mag) * k;
+    const k = 108 / scaleMax, mag = Math.hypot(comp.x, comp.h) || 1;
+    const sc = Math.min(1, scaleMax / mag) * k;
     windDx = comp.x * sc; windDy = -comp.h * sc;
-    setAxisLabels(comp.mode);
+    paintWindAxes(comp.mode, comp);
     const gustTxt = wind.gustMph !== null && wind.gustMph > wind.mph ? ` · GST ${wind.gustMph}` : "";
     wRead.textContent = `${wind.mph} MPH ${cardinal16(wind.dirDeg)}${gustTxt}`;
     wVec.textContent = comp.mode === "ridge"
@@ -654,6 +717,7 @@ window.selectResortFromRadar = (id) => {
   renderDashboard(true);
   renderSnotel();
 };
+initHintsToggle();
 
 Promise.all([
   fetch("data/forecast.json").then((r) => { if (!r.ok) throw new Error(`forecast.json ${r.status}`); return r.json(); }),

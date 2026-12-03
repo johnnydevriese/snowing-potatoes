@@ -119,16 +119,6 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
   box-shadow: 0 0 14px rgba(255,255,255,0.35), inset 0 -1px 2px rgba(0,0,0,0.35); transform: scale(1.04); }
 #selector-mode-hint { font-size: 9px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-faint); }
 
-/* ——— Mechanical odometer ——— */
-.odometer-frame { background: linear-gradient(180deg, #040405 0%, #111215 50%, #040405 100%); border: 1px solid rgba(255,255,255,0.14); border-radius: 4px;
-  box-shadow: inset 0 2px 5px rgba(0,0,0,0.95), inset 0 -2px 5px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.06);
-  padding: 2px 6px; display: flex; align-items: center; gap: 2px; font: 600 11px var(--mono); color: #f4f4f6; }
-.odometer-slot { height: 20px; width: 11px; overflow: hidden; position: relative; display: inline-block; }
-.odometer-strip { display: flex; flex-direction: column; transition: transform 0.75s cubic-bezier(0.22, 1.12, 0.36, 1); }
-.odometer-strip span { height: 20px; line-height: 20px; text-align: center; display: block; }
-.odometer-pct { margin-left: 3px; padding: 0 4px; background: #d92638; color: #fff; font-size: 9px; font-weight: 700; border-radius: 2px; line-height: 16px; }
-.odo-wrap { position: absolute; left: 50%; transform: translateX(-50%); bottom: 60px; z-index: 10; display: flex; align-items: center; }
-
 /* ——— Housing readouts, pills, labels ——— */
 .housing-row { width: 100%; max-width: 440px; display: flex; align-items: flex-start; justify-content: space-between; padding: 0 16px; margin-bottom: 4px; z-index: 10; font-family: var(--mono); }
 .housing-val { font-size: 13px; font-weight: 500; color: #d4d4d8; }
@@ -141,6 +131,18 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
 .elev-bars { display: flex; flex-direction: column-reverse; gap: 2.5px; }
 .elev-bars span { width: 6px; height: 6px; border-radius: 1px; background: var(--ice-cyan); transition: background-color 0.3s; }
 .ext-label { margin-top: 8px; display: flex; align-items: center; gap: 8px; font: 400 11px var(--mono); letter-spacing: 0.06em; color: var(--text-muted); }
+/* ——— Contrast tiers: recessed silkscreen hints vs illuminated active ——— */
+.hint { margin-top: 6px; font: 600 9px var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: #3f4249; text-shadow: 0 1px 0 rgba(0,0,0,0.9); text-align: center; max-width: 290px; line-height: 1.55; }
+body.hints-dim .hint { opacity: 0.3; }
+body.hints-dim .silk { opacity: 0.35; }
+.active-call { display: flex; align-items: baseline; gap: 10px; padding: 6px 12px; border: 1px solid var(--hairline); border-radius: 4px; background: rgba(0,0,0,0.45); }
+.ac-label { font: 600 9px var(--sans); letter-spacing: 0.18em; color: var(--text-faint); }
+#active-call-text { font: 600 12px var(--mono); letter-spacing: 0.04em; color: var(--ferrari-yellow); white-space: nowrap; }
+.sec-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+#hints-toggle { font-size: 10px; padding: 5px 10px; letter-spacing: 0.1em; }
+.housing-pill.pill-dim { opacity: 0.42; filter: saturate(0.3); }
+.housing-pill.pill-lit { opacity: 1; }
+tr.data.active-row td:first-child { box-shadow: inset 2px 0 0 var(--ferrari-yellow); }
 .ext-label .strong { color: #e4e4e7; font-weight: 600; }
 .ext-label .sep { color: #52525b; }
 .intel { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--hairline); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font: 400 11.5px var(--mono); color: var(--text-muted); }
@@ -235,6 +237,10 @@ svg text { user-select: none; }
       <h1>Snowing Potatoes</h1>
       <p class="tagline">Bogus Basin · Soldier Mountain · Brundage · Tamarack · Sun Valley</p>
     </div>
+    <div class="active-call" aria-live="polite" title="Active cluster lock">
+      <span class="ac-label">ACTIVE CALL</span>
+      <span id="active-call-text" class="mono">—</span>
+    </div>
     <div class="fresh">
       <span id="statusDot" class="status-dot working" aria-hidden="true"></span>
       <div>
@@ -253,11 +259,14 @@ svg text { user-select: none; }
   <section class="chassis" aria-label="Instrument cluster">
     <div class="sec-head">
       <div class="sec-label"><span id="halo-legend-dot"></span><span>Live</span></div>
-      <div id="thresholdBar" class="thresh-bar" role="group" aria-label="Powder alert threshold">
-        <span>POWDER&nbsp;ALERT</span>
-        <button data-thresh="3" class="btn">3″</button>
-        <button data-thresh="6" class="btn">6″</button>
-        <button data-thresh="12" class="btn">12″</button>
+      <div class="sec-controls">
+        <div id="thresholdBar" class="thresh-bar" role="group" aria-label="Powder alert threshold">
+          <span>POWDER&nbsp;ALERT</span>
+          <button data-thresh="3" class="btn">3″</button>
+          <button data-thresh="6" class="btn">6″</button>
+          <button data-thresh="12" class="btn">12″</button>
+        </div>
+        <button id="hints-toggle" class="btn" aria-pressed="true" title="Dim helper hints">HINTS: ON</button>
       </div>
     </div>
     <div id="powderBanner" class="banner" hidden><span id="powderBannerText"></span></div>
@@ -280,7 +289,12 @@ svg text { user-select: none; }
                 <text x="48" y="243" text-anchor="middle" fill="#52525b" font-size="7.5" font-weight="600" letter-spacing="1.4">IN</text>
                 <text x="252" y="232" text-anchor="middle" fill="#f0d365" font-size="8.5" font-weight="600" letter-spacing="1.4">SWE</text>
                 <text x="252" y="243" text-anchor="middle" fill="#52525b" font-size="7.5" font-weight="600" letter-spacing="1.4">IN</text>
-                <text x="150" y="193" text-anchor="middle" fill="#71717a" font-size="8" font-weight="600" letter-spacing="1.4">10Y MEDIAN</text>
+                <text x="103" y="80" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">THIN</text>
+                <text x="74" y="143" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">SOLID</text>
+                <text x="95" y="214" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">DEEP</text>
+                <text x="197" y="80" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">WATER</text>
+                <text x="226" y="143" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">MIX</text>
+                <text x="205" y="214" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">BLOWER</text>
                 <!-- SWE needle (shorter, under) then depth needle (longer, over), shared pivot -->
                 <g id="swe-needle" class="sub-needle" style="transform: rotate(0deg);">
                   <polygon points="145.5,160 154.5,160 151.4,44 148.6,44" fill="rgba(240,211,101,0.30)" />
@@ -302,14 +316,6 @@ svg text { user-select: none; }
                 </g>
                 <circle cx="150" cy="150" r="1.6" fill="#e4e4e7" />
               </svg>
-              <div class="odo-wrap">
-                <div class="odometer-frame" title="Snowpack as % of 10-year median">
-                  <div class="odometer-slot"><div id="odo-d0" class="odometer-strip"></div></div>
-                  <div class="odometer-slot"><div id="odo-d1" class="odometer-strip"></div></div>
-                  <div class="odometer-slot"><div id="odo-d2" class="odometer-strip"></div></div>
-                  <span class="odometer-pct">%</span>
-                </div>
-              </div>
             </div>
           </div>
         </div>
@@ -318,6 +324,7 @@ svg text { user-select: none; }
           <span class="sep">·</span>
           <span id="snowpack-external-sub">10Y MEDIAN</span>
         </div>
+        <div class="hint">SWE melted water · % of 10Y median</div>
       </div>
 
       <!-- CENTER: 24h snowfall tachometer -->
@@ -336,6 +343,7 @@ svg text { user-select: none; }
             <div class="housing-cap">Freeze lvl</div>
           </div>
         </div>
+        <div class="hint">Low freeze = all snow to base</div>
 
         <div class="halo-wrap">
           <div id="halo-ambient-glow" class="halo-ambient-cast" style="background-color:#5ce1e6"></div>
@@ -356,8 +364,9 @@ svg text { user-select: none; }
                 <circle cx="200" cy="200" r="186" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
                 <circle cx="200" cy="200" r="112" fill="none" stroke="rgba(255,255,255,0.13)" stroke-width="1" />
                 <g id="snow-ticks"></g>
+                <text x="200" y="130" text-anchor="middle" fill="#d4d4d8" font-size="11.5" font-weight="600" letter-spacing="2.2">NEW SNOW</text>
                 <text id="snow-24h-val" x="200" y="206" text-anchor="middle" fill="#ffffff" font-size="74" font-weight="600" letter-spacing="-2.5" class="mono">—</text>
-                <text x="200" y="232" text-anchor="middle" fill="#a1a1aa" font-size="13.5" font-weight="500" letter-spacing="1.2">in / 24h</text>
+                <text x="200" y="232" text-anchor="middle" fill="#d4d4d8" font-size="13.5" font-weight="500" letter-spacing="1.2">in / 24h</text>
                 <g id="storm-72h-arc">
                   <path d="M 134 308 A 116 116 0 0 0 266 308" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6" stroke-linecap="round" />
                   <path id="storm-72h-progress" d="M 134 308 A 116 116 0 0 0 266 308" fill="none" stroke="#5ce1e6" stroke-width="6" stroke-linecap="round" stroke-dasharray="151" stroke-dashoffset="151" style="transition: stroke-dashoffset 0.8s ease, stroke 0.5s ease;" />
@@ -385,6 +394,7 @@ svg text { user-select: none; }
             </div>
           </div>
         </div>
+        <div class="hint">Past 24h + next 48h snow</div>
       </div>
 
       <!-- RIGHT: ridge-wind G instrument -->
@@ -423,6 +433,7 @@ svg text { user-select: none; }
           <span class="sep">·</span>
           <span id="wind-external-vector">X — · H —</span>
         </div>
+        <div class="hint">HEAD up-ridge · X loads one flank</div>
       </div>
     </div>
 
@@ -438,6 +449,7 @@ svg text { user-select: none; }
         <button type="button" data-mtn="sunvalley" class="gear-btn" title="Sun Valley (Baldy)">SV</button>
       </div>
       <span id="selector-mode-hint">AUTO</span>
+      <span class="hint" style="margin:0;text-align:left">C auto best · tap to lock</span>
     </div>
   </section>
 
