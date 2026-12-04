@@ -13,7 +13,7 @@ hosting (Cloudflare Pages or GitHub Pages).
 
 ## How it works
 
-Every 2 hours, GitHub Actions runs `scripts/fetch_weather.py`, which pulls:
+Every hour, GitHub Actions runs `scripts/fetch_weather.py`, which pulls:
 
 | Source | What |
 |---|---|
@@ -48,12 +48,12 @@ Leaflet storm-scope map with a live RainViewer NEXRAD loop (client-side, no key)
 
 Live on GitHub Pages (source: GitHub Actions, `public/` uploaded as the artifact):
 
-- `update-weather.yml` — every 2 hours: fetch → commit `forecast.json` → deploy.
+- `update-weather.yml` — every hour: fetch → commit `forecast.json` → deploy.
 - `deploy.yml` — on pushes touching `public/`: redeploy frontend changes.
 - Optional: set `GEMINI_API_KEY` (or `OPENAI_API_KEY`) in repo secrets for the AI corridor call.
 
 ## Adding resorts
 
 Append to the `RESORTS` array in `scripts/fetch_weather.py`. For the Highway 55
-corridor: Tamarack → SNOTEL `846:ID:SNTL` (West Branch), Brundage →
+corridor: Tamarack → SNOTEL `855:ID:SNTL` (West Branch), Brundage →
 `370:ID:SNTL` (Brundage Reservoir), both under WFO `BOI`.

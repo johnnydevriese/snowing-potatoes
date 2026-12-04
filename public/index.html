@@ -104,7 +104,7 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
 .gauge-needle, .sub-needle { transition: transform 0.8s cubic-bezier(0.22, 1.16, 0.36, 1); will-change: transform; }
 .wind-dot { will-change: transform; }
 #snow-needle { transform-origin: 200px 200px; }
-#depth-needle, #swe-needle { transform-origin: 150px 150px; }
+#depth-needle, #density-needle { transform-origin: 150px 150px; }
 .wind-dot { transition: transform 0.8s cubic-bezier(0.22, 1.16, 0.36, 1); }
 #wind-vector-line { transition: all 0.8s cubic-bezier(0.22, 1.16, 0.36, 1); }
 
@@ -130,7 +130,7 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
 .elev-stack { display: flex; align-items: center; gap: 8px; }
 .elev-bars { display: flex; flex-direction: column-reverse; gap: 2.5px; }
 .elev-bars span { width: 6px; height: 6px; border-radius: 1px; background: var(--ice-cyan); transition: background-color 0.3s; }
-.ext-label { margin-top: 8px; display: flex; align-items: center; gap: 8px; font: 400 11px var(--mono); letter-spacing: 0.06em; color: var(--text-muted); }
+.ext-label { margin-top: 8px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; font: 400 11px var(--mono); letter-spacing: 0.06em; color: var(--text-muted); }
 /* ——— Contrast tiers: recessed silkscreen hints vs illuminated active ——— */
 .hint { margin-top: 6px; font: 600 9px var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: #3f4249; text-shadow: 0 1px 0 rgba(0,0,0,0.9); text-align: center; max-width: 290px; line-height: 1.55; }
 body.hints-dim .hint { opacity: 0.3; }
@@ -272,7 +272,7 @@ svg text { user-select: none; }
     <div id="powderBanner" class="banner" hidden><span id="powderBannerText"></span></div>
 
     <div class="cluster-grid">
-      <!-- LEFT: dual-scale depth / SWE instrument -->
+      <!-- LEFT: dual-scale depth / bulk-density instrument -->
       <div class="cell">
         <div class="halo-wrap">
           <svg viewBox="0 0 290 290" class="rim-halo-svg" aria-hidden="true">
@@ -281,22 +281,22 @@ svg text { user-select: none; }
           <div class="gauge-housing dial-sub">
             <div class="gauge-inner-rim">
               <div class="sapphire-glare"></div>
-              <svg id="left-gauge-svg" viewBox="0 0 300 300" width="100%" height="100%" role="img" aria-label="Snow depth and snow water equivalent gauge">
+              <svg id="left-gauge-svg" viewBox="0 0 300 300" width="100%" height="100%" role="img" aria-label="Snow depth and bulk density gauge">
                 <circle cx="150" cy="150" r="136" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
                 <g id="depth-ticks"></g>
-                <g id="swe-ticks"></g>
+                <g id="density-ticks"></g>
                 <text x="48" y="232" text-anchor="middle" fill="#6cb8ff" font-size="8.5" font-weight="600" letter-spacing="1.4">DEPTH</text>
                 <text x="48" y="243" text-anchor="middle" fill="#52525b" font-size="7.5" font-weight="600" letter-spacing="1.4">IN</text>
-                <text x="252" y="232" text-anchor="middle" fill="#f0d365" font-size="8.5" font-weight="600" letter-spacing="1.4">SWE</text>
-                <text x="252" y="243" text-anchor="middle" fill="#52525b" font-size="7.5" font-weight="600" letter-spacing="1.4">IN</text>
+                <text x="252" y="232" text-anchor="middle" fill="#f0d365" font-size="8.5" font-weight="600" letter-spacing="1.4">DENSITY</text>
+                <text x="252" y="243" text-anchor="middle" fill="#52525b" font-size="7.5" font-weight="600" letter-spacing="1.4">%</text>
                 <text x="103" y="80" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">THIN</text>
                 <text x="74" y="143" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">SOLID</text>
                 <text x="95" y="214" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">DEEP</text>
-                <text x="197" y="80" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">WATER</text>
+                <text x="197" y="80" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">BLOWER</text>
                 <text x="226" y="143" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">MIX</text>
-                <text x="205" y="214" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">BLOWER</text>
-                <!-- SWE needle (shorter, under) then depth needle (longer, over), shared pivot -->
-                <g id="swe-needle" class="sub-needle" style="transform: rotate(0deg);">
+                <text x="205" y="214" text-anchor="middle" fill="#52525b" font-size="8" font-weight="600" letter-spacing="1.4" class="silk">WATER</text>
+                <!-- Density needle (shorter, under) then depth needle (longer, over), shared pivot -->
+                <g id="density-needle" class="sub-needle" style="transform: rotate(0deg);">
                   <polygon points="145.5,160 154.5,160 151.4,44 148.6,44" fill="rgba(240,211,101,0.30)" />
                   <polygon points="147,158 153,158 151,44 149,44" fill="#f0d365" />
                   <line x1="150" y1="150" x2="150" y2="50" stroke="#fffbe8" stroke-width="1" opacity="0.85" />
@@ -320,11 +320,11 @@ svg text { user-select: none; }
           </div>
         </div>
         <div class="ext-label">
-          <span id="snowpack-external-readout" class="strong">—″ DEPTH · —″ SWE</span>
+          <span id="snowpack-external-readout" class="strong">—″ DEPTH · —% DENSE</span>
           <span class="sep">·</span>
           <span id="snowpack-external-sub">10Y MEDIAN</span>
         </div>
-        <div class="hint">SWE melted water · % of 10Y median</div>
+        <div class="hint">Bulk density = SWE ÷ depth</div>
       </div>
 
       <!-- CENTER: 24h snowfall tachometer -->

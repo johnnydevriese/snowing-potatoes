@@ -31,7 +31,7 @@ BACKOFF = 2.0
 
 M_TO_FT = 3.28084
 
-# To add Tamarack/Brundage later, append entries using SNOTEL #370 and #846.
+# To add Tamarack/Brundage later, append entries using SNOTEL #370 and #855.
 RESORTS: list[dict[str, Any]] = [
     {
         "id": "bogus",
@@ -69,7 +69,7 @@ RESORTS: list[dict[str, Any]] = [
         "lon": -116.1544,
         "wfo": "BOI",
         "snotel": [
-            {"triplet": "370:ID:SNTL", "label": "Bear Basin (5,350 ft)"},
+            {"triplet": "370:ID:SNTL", "label": "Brundage Reservoir (6,280 ft)"},
         ],
         "avy_zones": [],
     },
@@ -82,7 +82,7 @@ RESORTS: list[dict[str, Any]] = [
         "lon": -116.1228,
         "wfo": "BOI",
         "snotel": [
-            {"triplet": "846:ID:SNTL", "label": "West Branch (5,560 ft)"},
+            {"triplet": "855:ID:SNTL", "label": "West Branch (5,590 ft)"},
         ],
         "avy_zones": [],
     },
@@ -156,6 +156,10 @@ def fetch_snotel_station(triplet: str, begin: str, end: str) -> dict[str, list]:
             if code:
                 series[code] = vals
                 units[code] = el.get("storedUnitCode", "")
+    if not series:
+        # Unknown triplet (or station with no data): fail loudly so the
+        # dashboard flags a sensor error instead of rendering silent nulls.
+        raise RuntimeError(f"AWDB returned no data for {triplet}")
     series["_units"] = units  # type: ignore[assignment]
     return series
 

@@ -2,8 +2,8 @@ name: Update weather data
 
 on:
   schedule:
-    # Every 2 hours at :15 UTC.
-    - cron: '15 */2 * * *'
+    # Every hour at :15 UTC.
+    - cron: '15 * * * *'
   workflow_dispatch:
 
 permissions:

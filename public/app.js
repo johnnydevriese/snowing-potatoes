@@ -174,21 +174,21 @@ function initGaugeMarkings() {
   }
   depthG.innerHTML = html;
 
-  // Left dial, right scale: SWE 0–30", top -> bottom via 3 o'clock (0°..170°)
-  const sweG = document.getElementById("swe-ticks");
+  // Left dial, right scale: BULK DENSITY 0–40%, top -> bottom via 3 o'clock (0°..170°)
+  const densityG = document.getElementById("density-ticks");
   html = "";
-  for (let v = 0; v <= 30; v += 1) {
-    const angle = (v / 30) * 170, labeled = v % 5 === 0;
+  for (let v = 0; v <= 40; v += 2) {
+    const angle = (v / 40) * 170, labeled = v % 10 === 0;
     const p1 = polarToCartesian(150, 150, 130, angle);
     const p2 = polarToCartesian(150, 150, labeled ? 117 : 123, angle);
-    const deep = v >= 20;
-    html += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${deep ? "#e8c547" : labeled ? "#a8bdd6" : "rgba(255,255,255,0.42)"}" stroke-width="${labeled ? 1.9 : 1}" stroke-linecap="round" />`;
+    const wet = v >= 30;
+    html += `<line x1="${p1.x.toFixed(1)}" y1="${p1.y.toFixed(1)}" x2="${p2.x.toFixed(1)}" y2="${p2.y.toFixed(1)}" stroke="${wet ? "#e8c547" : labeled ? "#a8bdd6" : "rgba(255,255,255,0.42)"}" stroke-width="${labeled ? 1.9 : 1}" stroke-linecap="round" />`;
     if (labeled && v !== 0) { // shared "0" already drawn at top by the depth scale
       const lp = polarToCartesian(150, 150, 103, angle);
-      html += `<text x="${lp.x.toFixed(1)}" y="${(lp.y + 4).toFixed(1)}" text-anchor="middle" fill="${deep ? "#f0d365" : "#a8bdd6"}" font-size="11" font-weight="600" class="mono">${v}</text>`;
+      html += `<text x="${lp.x.toFixed(1)}" y="${(lp.y + 4).toFixed(1)}" text-anchor="middle" fill="${wet ? "#f0d365" : "#a8bdd6"}" font-size="11" font-weight="600" class="mono">${v}</text>`;
     }
   }
-  sweG.innerHTML = html;
+  densityG.innerHTML = html;
 
   // Right dial: crosshair ticks + ring labels, repainted per render by paintWindScale().
   paintWindScale(45);
@@ -370,13 +370,15 @@ function renderDashboard(sweep = false) {
   barColors.forEach((col, i) => { document.getElementById(`elev-bar-${i}`).style.backgroundColor = col; });
   renderActiveCall(r, snow24, freezeLabel);
 
-  // Left dual instrument: depth needle (left scale) + SWE needle (right scale)
+  // Left dual instrument: depth needle (left scale) + bulk-density needle (right scale)
   const depthAngle = (-(clamp(depth || 0, 0, 100) / 100) * 170).toFixed(1);
-  const sweAngle = ((clamp(swe || 0, 0, 30) / 30) * 170).toFixed(1);
+  const bulkDensity = (depth !== null && depth > 0 && swe !== null) ? Math.round((swe / depth) * 100) : null;
+  const densityAngle = ((clamp(bulkDensity || 0, 0, 40) / 40) * 170).toFixed(1);
   document.getElementById("snowpack-external-readout").textContent =
-    `${depth === null ? "—" : depth + "″"} DEPTH · ${swe === null ? "—" : swe + "″"} SWE`;
+    `${depth === null ? "—" : depth + "″"} DEPTH · ${bulkDensity === null ? "—%" : bulkDensity + "%"} DENSE`;
   const packSub = document.getElementById("snowpack-external-sub");
-  packSub.textContent = pctNorm === null ? "10Y MEDIAN —" : `${pctNorm}% OF 10Y AVG`;
+  const swePart = swe === null ? "SWE —" : `${swe}″ SWE`;
+  packSub.textContent = pctNorm === null ? `${swePart} · 10Y MEDIAN —` : `${swePart} · ${pctNorm}% OF 10Y AVG`;
   packSub.style.color = pctNorm === null ? "#71717a" : pctNorm >= 100 ? "#4cd964" : "#e8c547";
 
   // Right G instrument: wind-toward vector as crosswind / head components.
@@ -427,7 +429,7 @@ function renderDashboard(sweep = false) {
   }
 
   // Pointers: full self-test sweep when switching areas, direct set otherwise.
-  const targets = { snowAngle, depthAngle, sweAngle, snow24, windDx, windDy };
+  const targets = { snowAngle, depthAngle, densityAngle, snow24, windDx, windDy };
   if (sweep && !REDUCED) sweepPointers(targets);
   else {
     sweepGen++; // invalidate any in-flight sweep; latest render wins
@@ -444,14 +446,14 @@ function renderDashboard(sweep = false) {
 function settlePointers(t) {
   const snowN = document.getElementById("snow-needle");
   const depN = document.getElementById("depth-needle");
-  const sweN = document.getElementById("swe-needle");
+  const densityN = document.getElementById("density-needle");
   const dot = document.getElementById("wind-vector-dot");
   const line = document.getElementById("wind-vector-line");
-  [snowN, depN, sweN, dot].forEach((n) => { n.style.transition = SPRING; });
+  [snowN, depN, densityN, dot].forEach((n) => { n.style.transition = SPRING; });
   line.style.transition = "all 0.9s cubic-bezier(0.22, 1.32, 0.36, 1)";
   snowN.style.transform = `rotate(${t.snowAngle}deg)`;
   depN.style.transform = `rotate(${t.depthAngle}deg)`;
-  sweN.style.transform = `rotate(${t.sweAngle}deg)`;
+  densityN.style.transform = `rotate(${t.densityAngle}deg)`;
   dot.style.transform = `translate(${t.windDx.toFixed(1)}px, ${t.windDy.toFixed(1)}px)`;
   line.setAttribute("x2", (150 + t.windDx).toFixed(1));
   line.setAttribute("y2", (150 + t.windDy).toFixed(1));
@@ -481,14 +483,14 @@ function sweepPointers(t) {
   const fast = "transform 0.22s cubic-bezier(0.3, 0.7, 0.4, 1)";
   const snowN = document.getElementById("snow-needle");
   const depN = document.getElementById("depth-needle");
-  const sweN = document.getElementById("swe-needle");
+  const densityN = document.getElementById("density-needle");
   const dot = document.getElementById("wind-vector-dot");
   const line = document.getElementById("wind-vector-line");
-  [snowN, depN, sweN, dot].forEach((n) => { n.style.transition = fast; });
+  [snowN, depN, densityN, dot].forEach((n) => { n.style.transition = fast; });
   line.style.transition = "all 0.22s cubic-bezier(0.3, 0.7, 0.4, 1)";
   snowN.style.transform = "rotate(125deg)";
   depN.style.transform = "rotate(-170deg)";
-  sweN.style.transform = "rotate(170deg)";
+  densityN.style.transform = "rotate(170deg)";
   dot.style.transform = "translate(0px, 0px)";
   line.setAttribute("x2", "150"); line.setAttribute("y2", "150");
   document.getElementById("snow-24h-val").textContent = t.snow24 === null ? "—" : "0";
