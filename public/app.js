@@ -3,9 +3,9 @@ const RESORT_INK = { bogus: "#8fa9c4", soldier: "#6fa8a0", brundage: "#a9bd9c", 
 const SHORT_NAME = { bogus: "Bogus", soldier: "Soldier", brundage: "Brundage", tamarack: "Tamarack", sunvalley: "Baldy" };
 
 let DATA = null, RIDGES = {}, chart = null, currentSelection = "C"; // C = corridor best
-let sweepGen = 0, heroRaf = 0, lastLitSegments = 0;
+let sweepGen = 0, lastLitSegments = 0;
 const REDUCED = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-const SPRING = "transform 0.9s cubic-bezier(0.22, 1.32, 0.36, 1)";
+const SPRING = "transform 1.6s cubic-bezier(0.22, 1.32, 0.36, 1)";
 const activeResorts = new Set(["bogus", "soldier", "brundage", "tamarack", "sunvalley"]);
 const resortColor = (id) => RESORT_INK[id] || "#a1a1aa";
 const fmt = (v, s = "") => (v === null || v === undefined ? "—" : `${v}${s}`);
@@ -305,6 +305,7 @@ function renderDashboard(sweep = false) {
   const freezeFt = currentFreeze(hours);
   const depth = c.depth_in ?? st.depth_in ?? null;
   const swe = st.swe_in ?? null;
+  const bulkDensity = (depth !== null && depth > 0 && swe !== null) ? Math.round((swe / depth) * 100) : null;
   const avg10 = st.history ? st.history.avg_10y_in : null;
   const pctNorm = depth !== null && avg10 ? Math.round((depth / avg10) * 100) : null;
   const wind = currentWind(hours);
@@ -312,12 +313,13 @@ function renderDashboard(sweep = false) {
   document.getElementById("selector-mode-hint").textContent = currentSelection === "C" ? "AUTO" : "LOCK";
   document.querySelectorAll(".gear-btn").forEach((b) => b.classList.toggle("active", b.dataset.mtn === currentSelection));
 
-  // Top housing readouts
-  document.getElementById("housing-summit-temp").textContent = fmt(summitTempF(r), "°F");
+  // Top housing readouts (names paint now; summit + freeze numbers tween with the sweep)
+  const summitF = summitTempF(r);
   document.getElementById("housing-mtn-title").textContent = r.name.toUpperCase();
   document.getElementById("housing-elev-sub").textContent = `${r.base_ft.toLocaleString()}' – ${r.summit_ft.toLocaleString()}'`;
   const freezeEl = document.getElementById("housing-freeze-elev");
-  freezeEl.textContent = freezeFt === null ? "—" : `${freezeFt.toLocaleString()}'`;
+  const nums = { snow24, storm: storm72, depth, density: bulkDensity, swe, pctNorm,
+    summit: summitF, freeze: freezeFt, wind, comp: null };
 
   // Halo: rain = red, mix = yellow, snow = blue.
   const hasFreeze = freezeFt !== null;
@@ -351,7 +353,6 @@ function renderDashboard(sweep = false) {
   prog.setAttribute("stroke-dashoffset", (arcLen * (1 - stormFrac)).toFixed(1));
   prog.setAttribute("stroke", "#5ce1e6");
   const stormLabel = document.getElementById("storm-72h-label");
-  stormLabel.textContent = `${storm72} in`;
   stormLabel.setAttribute("fill", "#5ce1e6");
 
   // External housing pills + elevation bars: only the firing state lights up.
@@ -372,19 +373,12 @@ function renderDashboard(sweep = false) {
 
   // Left dual instrument: depth needle (left scale) + bulk-density needle (right scale)
   const depthAngle = (-(clamp(depth || 0, 0, 100) / 100) * 170).toFixed(1);
-  const bulkDensity = (depth !== null && depth > 0 && swe !== null) ? Math.round((swe / depth) * 100) : null;
   const densityAngle = ((clamp(bulkDensity || 0, 0, 40) / 40) * 170).toFixed(1);
-  document.getElementById("snowpack-external-readout").textContent =
-    `${depth === null ? "—" : depth + "″"} DEPTH · ${bulkDensity === null ? "—%" : bulkDensity + "%"} DENSE`;
   const packSub = document.getElementById("snowpack-external-sub");
-  const swePart = swe === null ? "SWE —" : `${swe}″ SWE`;
-  packSub.textContent = pctNorm === null ? `${swePart} · 10Y MEDIAN —` : `${swePart} · ${pctNorm}% OF 10Y AVG`;
   packSub.style.color = pctNorm === null ? "#71717a" : pctNorm >= 100 ? "#4cd964" : "#e8c547";
 
   // Right G instrument: wind-toward vector as crosswind / head components.
   // Only the active axis/quadrant lights up; inactive axes stay dimmed.
-  const wRead = document.getElementById("wind-external-readout");
-  const wVec = document.getElementById("wind-external-vector");
   const setAxis = (id, label, state) => {
     const el = document.getElementById(id);
     el.textContent = label;
@@ -412,31 +406,24 @@ function renderDashboard(sweep = false) {
   paintWindScale(scaleMax);
   if (wind.mph === null || wind.mph < 1 || wind.dirDeg === null) {
     paintWindAxes(ridgeBearing(r.id) === null ? "cardinal" : "ridge", null);
-    if (wind.mph !== null && wind.mph < 1) { wRead.textContent = "CALM"; wVec.textContent = "X +0 · H +0"; }
-    else if (wind.mph !== null) { wRead.textContent = `${wind.mph} MPH · DIR —`; wVec.textContent = "X — · H —"; }
-    else { wRead.textContent = "— MPH"; wVec.textContent = "X — · H —"; }
   } else {
     const comp = windComponents(wind.mph, wind.dirDeg, r.id);
     const k = 108 / scaleMax, mag = Math.hypot(comp.x, comp.h) || 1;
     const sc = Math.min(1, scaleMax / mag) * k;
     windDx = comp.x * sc; windDy = -comp.h * sc;
     paintWindAxes(comp.mode, comp);
-    const gustTxt = wind.gustMph !== null && wind.gustMph > wind.mph ? ` · GST ${wind.gustMph}` : "";
-    wRead.textContent = `${wind.mph} MPH ${cardinal16(wind.dirDeg)}${gustTxt}`;
-    wVec.textContent = comp.mode === "ridge"
-      ? `X ${snum(comp.x)} · H ${snum(comp.h)}`
-      : `E ${snum(comp.x)} · N ${snum(comp.h)}`;
+    nums.comp = comp;
   }
 
-  // Pointers: full self-test sweep when switching areas, direct set otherwise.
-  const targets = { snowAngle, depthAngle, densityAngle, snow24, windDx, windDy };
-  if (sweep && !REDUCED) sweepPointers(targets);
+  // Pointers + numbers: full self-test sweep when switching areas, direct set otherwise.
+  const targets = { snowAngle, depthAngle, densityAngle, windDx, windDy };
+  if (sweep && !REDUCED) sweepPointers(targets, nums);
   else {
     sweepGen++; // invalidate any in-flight sweep; latest render wins
-    cancelAnimationFrame(heroRaf);
+    stopCounts();
     clearHaloDelays();
+    paintFinalNumbers(nums);
     settlePointers(targets);
-    document.getElementById("snow-24h-val").textContent = snow24 === null ? "—" : `${snow24}`;
   }
 
   renderIntel(r, freezeFt);
@@ -450,7 +437,7 @@ function settlePointers(t) {
   const dot = document.getElementById("wind-vector-dot");
   const line = document.getElementById("wind-vector-line");
   [snowN, depN, densityN, dot].forEach((n) => { n.style.transition = SPRING; });
-  line.style.transition = "all 0.9s cubic-bezier(0.22, 1.32, 0.36, 1)";
+  line.style.transition = "all 1.6s cubic-bezier(0.22, 1.32, 0.36, 1)";
   snowN.style.transform = `rotate(${t.snowAngle}deg)`;
   depN.style.transform = `rotate(${t.depthAngle}deg)`;
   densityN.style.transform = `rotate(${t.densityAngle}deg)`;
@@ -463,46 +450,144 @@ function clearHaloDelays() {
   for (let s = 0; s < 14; s++) document.getElementById(`halo-seg-${s}`).style.transitionDelay = "";
 }
 
-function countHero(target) {
-  const node = document.getElementById("snow-24h-val");
-  if (target === null) { node.textContent = "—"; return; }
-  const t0 = performance.now(), dur = 700;
-  const tick = (now) => {
-    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
-    node.textContent = `${Math.round(target * e * 10) / 10}`;
-    if (p < 1) heroRaf = requestAnimationFrame(tick);
-  };
-  heroRaf = requestAnimationFrame(tick);
+/* Cluster number tweens: one shared rAF loop drives every counting readout so a
+   resort switch plays a single synchronized show. stopCounts() cancels all
+   pending tweens; every render stops before starting, so rapid switching never
+   overlaps. REDUCED callers paint finals instantly and never start tweens. */
+let countGen = 0, countRaf = 0;
+const activeCounts = [];
+const COUNT_DUR = 1500;
+function stopCounts() {
+  countGen++;
+  activeCounts.length = 0;
+  if (countRaf) { cancelAnimationFrame(countRaf); countRaf = 0; }
+}
+function countUp(render, dur = COUNT_DUR) {
+  activeCounts.push({ render, t0: performance.now(), dur, gen: countGen });
+  if (!countRaf) countRaf = requestAnimationFrame(tickCounts);
+}
+function tickCounts(now) {
+  countRaf = 0;
+  for (const c of activeCounts.splice(0)) {
+    if (c.gen !== countGen) continue; // superseded by a newer render
+    const p = Math.min(1, (now - c.t0) / c.dur);
+    c.render(1 - Math.pow(1 - p, 3), p >= 1);
+    if (p < 1) activeCounts.push(c);
+  }
+  if (activeCounts.length) countRaf = requestAnimationFrame(tickCounts);
 }
 
-/* Cluster self-test: needles kick to full scale, wind dot re-centers, halo
-   cascades — then everything springs to the new area's values. */
-function sweepPointers(t) {
+/* Animated number painters. Each takes the render's number bundle plus eased
+   progress e (0..1); done=true snaps to the exact final strings. */
+function paintHero(o, e, done) {
+  const el = document.getElementById("snow-24h-val");
+  el.textContent = (o.snow24 === null || done)
+    ? (o.snow24 === null ? "—" : `${o.snow24}`)
+    : `${Math.round(o.snow24 * e * 10) / 10}`;
+}
+function paintStorm(o, e, done) {
+  document.getElementById("storm-72h-label").textContent =
+    done ? `${o.storm} in` : `${Math.round(o.storm * e)} in`;
+}
+function paintPackReadout(o, e, done) {
+  const d = (o.depth === null || done)
+    ? (o.depth === null ? "—" : o.depth + "″")
+    : `${Math.round(o.depth * e)}″`;
+  const g = (o.density === null || done)
+    ? (o.density === null ? "—%" : o.density + "%")
+    : `${Math.round(o.density * e)}%`;
+  document.getElementById("snowpack-external-readout").textContent = `${d} DEPTH · ${g} DENSE`;
+}
+function paintPackSub(o, e, done) {
+  const s = (o.swe === null || done)
+    ? (o.swe === null ? "SWE —" : `${o.swe}″ SWE`)
+    : `${Math.round(o.swe * e * 10) / 10}″ SWE`;
+  const n = o.pctNorm === null ? "10Y MEDIAN —"
+    : done ? `${o.pctNorm}% OF 10Y AVG` : `${Math.round(o.pctNorm * e)}% OF 10Y AVG`;
+  document.getElementById("snowpack-external-sub").textContent = `${s} · ${n}`;
+}
+function paintHousingNums(o, e, done) {
+  document.getElementById("housing-summit-temp").textContent = (o.summit === null || done)
+    ? (o.summit === null ? "—" : `${o.summit}°F`)
+    : `${Math.round(o.summit * e)}°F`;
+  document.getElementById("housing-freeze-elev").textContent = (o.freeze === null || done)
+    ? (o.freeze === null ? "—" : `${o.freeze.toLocaleString()}'`)
+    : `${Math.round(o.freeze * e).toLocaleString()}'`;
+}
+function paintWindReadout(o, e, done) {
+  const el = document.getElementById("wind-external-readout");
+  const w = o.wind;
+  if (w.mph === null) { el.textContent = "— MPH"; return; }
+  if (w.mph < 1) { el.textContent = "CALM"; return; }
+  const mph = done ? w.mph : Math.round(w.mph * e);
+  if (w.dirDeg === null) { el.textContent = `${mph} MPH · DIR —`; return; }
+  const gust = w.gustMph !== null && w.gustMph > w.mph ? ` · GST ${w.gustMph}` : "";
+  el.textContent = `${mph} MPH ${cardinal16(w.dirDeg)}${gust}`;
+}
+function paintWindVector(o, e, done) {
+  const el = document.getElementById("wind-external-vector");
+  const w = o.wind, c = o.comp;
+  if (w.mph === null) { el.textContent = "X — · H —"; return; }
+  if (w.mph < 1 || !c) {
+    el.textContent = w.mph !== null && w.mph < 1 ? "X +0 · H +0" : "X — · H —";
+    return;
+  }
+  const x = done ? c.x : c.x * e, h = done ? c.h : c.h * e;
+  el.textContent = c.mode === "ridge"
+    ? `X ${snum(x)} · H ${snum(h)}`
+    : `E ${snum(x)} · N ${snum(h)}`;
+}
+const CLUSTER_PAINTERS = [paintHero, paintStorm, paintPackReadout, paintPackSub,
+  paintHousingNums, paintWindReadout, paintWindVector];
+const paintZeroNumbers = (o) => CLUSTER_PAINTERS.forEach((p) => p(o, 0, false));
+const paintFinalNumbers = (o) => CLUSTER_PAINTERS.forEach((p) => p(o, 1, true));
+/* Count every nonzero number up from zero; static fields (nulls, zeros) paint once. */
+function countClusterNumbers(o) {
+  stopCounts();
+  const w = o.wind;
+  const live = [
+    o.snow24 !== null && o.snow24 !== 0,
+    o.storm !== 0,
+    (o.depth || 0) !== 0 || (o.density || 0) !== 0,
+    (o.swe || 0) !== 0 || (o.pctNorm || 0) !== 0,
+    (o.summit || 0) !== 0 || (o.freeze || 0) !== 0,
+    w.mph !== null && w.mph >= 1,
+    !!o.comp && (o.comp.x !== 0 || o.comp.h !== 0),
+  ];
+  CLUSTER_PAINTERS.forEach((p, i) => {
+    if (live[i]) countUp((e, done) => p(o, e, done));
+    else p(o, 1, true);
+  });
+}
+
+/* Cluster self-test: needles kick to full scale, numbers zero out, wind dot
+   re-centers, halo cascades — then everything settles into the new area. */
+function sweepPointers(t, nums) {
   const gen = ++sweepGen;
-  cancelAnimationFrame(heroRaf);
-  const fast = "transform 0.22s cubic-bezier(0.3, 0.7, 0.4, 1)";
+  stopCounts();
+  const fast = "transform 0.45s cubic-bezier(0.3, 0.7, 0.4, 1)";
   const snowN = document.getElementById("snow-needle");
   const depN = document.getElementById("depth-needle");
   const densityN = document.getElementById("density-needle");
   const dot = document.getElementById("wind-vector-dot");
   const line = document.getElementById("wind-vector-line");
   [snowN, depN, densityN, dot].forEach((n) => { n.style.transition = fast; });
-  line.style.transition = "all 0.22s cubic-bezier(0.3, 0.7, 0.4, 1)";
+  line.style.transition = "all 0.45s cubic-bezier(0.3, 0.7, 0.4, 1)";
   snowN.style.transform = "rotate(125deg)";
   depN.style.transform = "rotate(-170deg)";
   densityN.style.transform = "rotate(170deg)";
   dot.style.transform = "translate(0px, 0px)";
   line.setAttribute("x2", "150"); line.setAttribute("y2", "150");
-  document.getElementById("snow-24h-val").textContent = t.snow24 === null ? "—" : "0";
+  paintZeroNumbers(nums);
   for (let s = 0; s < 14; s++) {
-    document.getElementById(`halo-seg-${s}`).style.transitionDelay = s < lastLitSegments ? `${s * 26}ms` : "0ms";
+    document.getElementById(`halo-seg-${s}`).style.transitionDelay = s < lastLitSegments ? `${s * 48}ms` : "0ms";
   }
   setTimeout(() => {
     if (gen !== sweepGen) return;
     settlePointers(t);
-    countHero(t.snow24);
-    setTimeout(() => { if (gen === sweepGen) clearHaloDelays(); }, 1100);
-  }, 240);
+    countClusterNumbers(nums);
+    setTimeout(() => { if (gen === sweepGen) clearHaloDelays(); }, 1400);
+  }, 480);
 }
 
 function avyBadge(zone, a) {

@@ -101,12 +101,12 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
 @media (min-width: 640px) { .rim-halo-svg { width: 286px; height: 286px; } }
 
 /* ——— Needles ——— */
-.gauge-needle, .sub-needle { transition: transform 0.8s cubic-bezier(0.22, 1.16, 0.36, 1); will-change: transform; }
+.gauge-needle, .sub-needle { transition: transform 1.6s cubic-bezier(0.22, 1.16, 0.36, 1); will-change: transform; }
 .wind-dot { will-change: transform; }
 #snow-needle { transform-origin: 200px 200px; }
 #depth-needle, #density-needle { transform-origin: 150px 150px; }
-.wind-dot { transition: transform 0.8s cubic-bezier(0.22, 1.16, 0.36, 1); }
-#wind-vector-line { transition: all 0.8s cubic-bezier(0.22, 1.16, 0.36, 1); }
+.wind-dot { transition: transform 1.6s cubic-bezier(0.22, 1.16, 0.36, 1); }
+#wind-vector-line { transition: all 1.6s cubic-bezier(0.22, 1.16, 0.36, 1); }
 
 /* ——— Gear selector pill ——— */
 .gear-stack { display: flex; align-items: center; justify-content: flex-start; gap: 10px; margin-top: 18px; padding: 0 4px; }
@@ -369,7 +369,7 @@ svg text { user-select: none; }
                 <text x="200" y="232" text-anchor="middle" fill="#d4d4d8" font-size="13.5" font-weight="500" letter-spacing="1.2">in / 24h</text>
                 <g id="storm-72h-arc">
                   <path d="M 134 308 A 116 116 0 0 0 266 308" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="6" stroke-linecap="round" />
-                  <path id="storm-72h-progress" d="M 134 308 A 116 116 0 0 0 266 308" fill="none" stroke="#5ce1e6" stroke-width="6" stroke-linecap="round" stroke-dasharray="151" stroke-dashoffset="151" style="transition: stroke-dashoffset 0.8s ease, stroke 0.5s ease;" />
+                  <path id="storm-72h-progress" d="M 134 308 A 116 116 0 0 0 266 308" fill="none" stroke="#5ce1e6" stroke-width="6" stroke-linecap="round" stroke-dasharray="151" stroke-dashoffset="151" style="transition: stroke-dashoffset 1.6s ease, stroke 0.5s ease;" />
                   <text x="122" y="303" text-anchor="end" fill="#71717a" font-size="10" font-weight="600">0</text>
                   <text x="278" y="303" text-anchor="start" fill="#71717a" font-size="10" font-weight="600">24</text>
                   <text id="storm-72h-label" x="200" y="334" text-anchor="middle" fill="#7ef9d4" font-size="12" font-weight="600" class="mono">—</text>
