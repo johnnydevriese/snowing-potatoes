@@ -28,6 +28,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # Content-hash the JS URLs so a new deploy can never pair fresh HTML
+      # with a stale cached script (that skew breaks init outright).
+      - name: Stamp asset cache-busters
+        run: |
+          APP_HASH=$(sha256sum public/app.js | cut -c1-12)
+          RADAR_HASH=$(sha256sum public/radar.js | cut -c1-12)
+          sed -i "s/__APP_BUILD__/${APP_HASH}/; s/__RADAR_BUILD__/${RADAR_HASH}/" public/index.html
+          grep -o 'src="[a-z]*\.js?v=[^"]*"' public/index.html
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

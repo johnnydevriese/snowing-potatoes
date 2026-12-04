@@ -46,6 +46,15 @@ jobs:
           git diff --cached --quiet || git commit -m "chore: update forecast.json [skip ci]"
           git push
 
+      # Same content-hash stamping as deploy.yml (runs after the push, so the
+      # stamped bytes only affect the uploaded artifact, never the commit).
+      - name: Stamp asset cache-busters
+        run: |
+          APP_HASH=$(sha256sum public/app.js | cut -c1-12)
+          RADAR_HASH=$(sha256sum public/radar.js | cut -c1-12)
+          sed -i "s/__APP_BUILD__/${APP_HASH}/; s/__RADAR_BUILD__/${RADAR_HASH}/" public/index.html
+          grep -o 'src="[a-z]*\.js?v=[^"]*"' public/index.html
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
