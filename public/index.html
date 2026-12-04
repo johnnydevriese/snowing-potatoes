@@ -41,7 +41,6 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
 /* ——— Top header ——— */
 .mast { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 10px; padding: 18px 0 14px; border-bottom: 1px solid var(--hairline); }
 .brand h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: 0.22em; text-transform: uppercase; display: inline; }
-.tagline { margin: 4px 0 0; font-size: 12px; color: var(--text-faint); letter-spacing: 0.02em; }
 .fresh { display: flex; align-items: center; gap: 8px; text-align: right; }
 .fresh .updated { margin: 0; font: 500 12px var(--mono); color: #e4e4e7; }
 .fresh .updated-sub { margin: 0; font: 400 10px var(--mono); color: var(--text-faint); letter-spacing: 0.08em; text-transform: uppercase; }
@@ -64,15 +63,9 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
   box-shadow: 0 32px 80px rgba(0,0,0,0.92), inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -1px 0 rgba(0,0,0,0.9); }
 @media (min-width: 640px) { .chassis { padding: 28px 32px 30px; } }
 .sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
-.sec-label { display: flex; align-items: center; gap: 8px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.18em; color: var(--text-muted); }
-#halo-legend-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ice-cyan); transition: background-color 0.3s; }
-.thresh-bar { display: flex; align-items: center; gap: 6px; font: 600 10px var(--sans); letter-spacing: 1.6px; color: var(--text-faint); }
 .btn { padding: 5px 12px; border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; background: #0d0e11; color: var(--text-muted); font: 600 11px var(--sans); letter-spacing: 0.06em; cursor: pointer; transition: all 0.2s ease; }
 .btn:hover { border-color: rgba(255,255,255,0.28); color: #fff; background: #14151a; }
 .btn-primary { background: #1a1b21; border-color: var(--ferrari-yellow); color: #fff; box-shadow: 0 0 12px rgba(232,197,71,0.18); }
-.banner { margin: 12px 0 0; padding: 9px 14px; text-align: center; border: 1px solid var(--hairline); border-left: 2px solid var(--ferrari-yellow); border-right: 2px solid var(--ferrari-yellow); border-radius: 4px; background: rgba(0,0,0,0.45); font-size: 12.5px; color: var(--text-muted); }
-.banner[hidden] { display: none; }
-.banner .mono-tag { font: 600 10.5px var(--sans); letter-spacing: 2px; color: var(--ferrari-yellow); }
 
 /* ——— Three-gauge cluster layout ——— */
 .cluster-grid { display: grid; grid-template-columns: 1fr; gap: 28px; margin-top: 20px; justify-items: center; align-items: center; position: relative; }
@@ -99,6 +92,11 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
 .halo-wrap .gauge-housing { position: absolute; }
 .rim-halo-svg { width: 266px; height: 266px; pointer-events: none; }
 @media (min-width: 640px) { .rim-halo-svg { width: 286px; height: 286px; } }
+.bezel-caption { display: block; position: relative; z-index: 30; width: 200px; max-width: 72%; height: auto; margin: 2px auto -6px; pointer-events: none; overflow: visible; }
+.bezel-caption.wide { width: 240px; }
+.bezel-caption text { font: 600 12.5px var(--sans); letter-spacing: 3px; fill: #d4d4d8; paint-order: stroke; stroke: rgba(5,5,6,0.85); stroke-width: 3px; }
+.bezel-caption.spread text { letter-spacing: 8px; }
+.forecast-line { margin: 4px 0 0; font: 400 12.5px/1.5 var(--sans); color: var(--text-primary); text-align: center; max-width: 440px; }
 
 /* ——— Needles ——— */
 .gauge-needle, .sub-needle { transition: transform 1.6s cubic-bezier(0.22, 1.16, 0.36, 1); will-change: transform; }
@@ -124,24 +122,13 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
 .housing-val { font-size: 13px; font-weight: 500; color: #d4d4d8; }
 .housing-cap { font-size: 9px; text-transform: uppercase; letter-spacing: 0.16em; color: var(--text-faint); }
 .housing-title { font-size: 13px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #f4f4f6; text-align: center; }
-.pill-row { width: 100%; max-width: 420px; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; margin-top: 4px; z-index: 20; }
-.housing-pill { padding: 4px 12px; border-radius: 5px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.15em; transition: all 0.35s ease; white-space: nowrap; }
-@media (min-width: 640px) { .housing-pill { font-size: 11px; } }
-.elev-stack { display: flex; align-items: center; gap: 8px; }
-.elev-bars { display: flex; flex-direction: column-reverse; gap: 2.5px; }
-.elev-bars span { width: 6px; height: 6px; border-radius: 1px; background: var(--ice-cyan); transition: background-color 0.3s; }
 .ext-label { margin-top: 8px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; font: 400 11px var(--mono); letter-spacing: 0.06em; color: var(--text-muted); }
 /* ——— Contrast tiers: recessed silkscreen hints vs illuminated active ——— */
 .hint { margin-top: 6px; font: 600 9px var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: #3f4249; text-shadow: 0 1px 0 rgba(0,0,0,0.9); text-align: center; max-width: 290px; line-height: 1.55; }
 body.hints-dim .hint { opacity: 0.3; }
 body.hints-dim .silk { opacity: 0.35; }
-.active-call { display: flex; align-items: baseline; gap: 10px; padding: 6px 12px; border: 1px solid var(--hairline); border-radius: 4px; background: rgba(0,0,0,0.45); }
-.ac-label { font: 600 9px var(--sans); letter-spacing: 0.18em; color: var(--text-faint); }
-#active-call-text { font: 600 12px var(--mono); letter-spacing: 0.04em; color: var(--ferrari-yellow); white-space: nowrap; }
-.sec-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.sec-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 #hints-toggle { font-size: 10px; padding: 5px 10px; letter-spacing: 0.1em; }
-.housing-pill.pill-dim { opacity: 0.42; filter: saturate(0.3); }
-.housing-pill.pill-lit { opacity: 1; }
 tr.data.active-row td:first-child { box-shadow: inset 2px 0 0 var(--ferrari-yellow); }
 .ext-label .strong { color: #e4e4e7; font-weight: 600; }
 .ext-label .sep { color: #52525b; }
@@ -169,7 +156,6 @@ table.telemetry tr.group td { padding: 14px 12px 6px; border-bottom: none; font:
 table.telemetry tr.group .gmeta { display: block; margin-top: 2px; font: 400 10px var(--mono); letter-spacing: 0.06em; color: var(--text-faint); text-transform: none; }
 table.telemetry .station-id { color: var(--text-faint); font-size: 11px; }
 table.telemetry .err { color: var(--danger-red); font-size: 11px; display: block; }
-tr.data.powder-hit { background: rgba(232,197,71,0.06); }
 tr.data.active-row { background: linear-gradient(90deg, rgba(232,197,71,0.08) 0%, rgba(255,69,24,0.03) 100%); }
 .norm-cell { display: inline-flex; align-items: center; justify-content: flex-end; gap: 7px; }
 .norm-bar { position: relative; width: 30px; height: 3px; background: rgba(255,255,255,0.14); border-radius: 2px; overflow: hidden; }
@@ -235,11 +221,6 @@ svg text { user-select: none; }
   <header class="mast">
     <div class="brand">
       <h1>Snowing Potatoes</h1>
-      <p class="tagline">Bogus Basin · Soldier Mountain · Brundage · Tamarack · Sun Valley</p>
-    </div>
-    <div class="active-call" aria-live="polite" title="Active cluster lock">
-      <span class="ac-label">ACTIVE CALL</span>
-      <span id="active-call-text" class="mono">—</span>
     </div>
     <div class="fresh">
       <span id="statusDot" class="status-dot working" aria-hidden="true"></span>
@@ -258,22 +239,18 @@ svg text { user-select: none; }
   <main id="content" hidden>
   <section class="chassis" aria-label="Instrument cluster">
     <div class="sec-head">
-      <div class="sec-label"><span id="halo-legend-dot"></span><span>Live</span></div>
       <div class="sec-controls">
-        <div id="thresholdBar" class="thresh-bar" role="group" aria-label="Powder alert threshold">
-          <span>POWDER&nbsp;ALERT</span>
-          <button data-thresh="3" class="btn">3″</button>
-          <button data-thresh="6" class="btn">6″</button>
-          <button data-thresh="12" class="btn">12″</button>
-        </div>
         <button id="hints-toggle" class="btn" aria-pressed="true" title="Dim helper hints">HINTS: ON</button>
       </div>
     </div>
-    <div id="powderBanner" class="banner" hidden><span id="powderBannerText"></span></div>
 
     <div class="cluster-grid">
       <!-- LEFT: dual-scale depth / bulk-density instrument -->
       <div class="cell">
+        <svg class="bezel-caption" viewBox="0 0 200 44" aria-hidden="true">
+          <defs><path id="capArcLeft" d="M 6 36 A 250 250 0 0 1 194 36" fill="none" /></defs>
+          <text text-anchor="middle"><textPath href="#capArcLeft" startOffset="50%">SNOW QUALITY</textPath></text>
+        </svg>
         <div class="halo-wrap">
           <svg viewBox="0 0 290 290" class="rim-halo-svg" aria-hidden="true">
             <path id="left-rim-halo" d="M 8 189.5 A 144 144 0 1 1 282 189.5" fill="none" stroke="#5ce1e6" stroke-width="3.5" stroke-linecap="round" opacity="0.85" style="transition: stroke 0.5s ease;" />
@@ -343,8 +320,12 @@ svg text { user-select: none; }
             <div class="housing-cap">Freeze lvl</div>
           </div>
         </div>
-        <div class="hint">Low freeze = all snow to base</div>
+        <div class="forecast-line"><span id="center-forecast"></span><span id="center-regime"></span></div>
 
+        <svg class="bezel-caption wide" viewBox="0 0 200 44" aria-hidden="true">
+          <defs><path id="capArcCenter" d="M 6 36 A 250 250 0 0 1 194 36" fill="none" /></defs>
+          <text text-anchor="middle"><textPath href="#capArcCenter" startOffset="50%">NEW SNOW</textPath></text>
+        </svg>
         <div class="halo-wrap">
           <div id="halo-ambient-glow" class="halo-ambient-cast" style="background-color:#5ce1e6"></div>
           <svg id="halo-svg" viewBox="0 0 440 440" class="halo-svg" aria-hidden="true">
@@ -364,7 +345,6 @@ svg text { user-select: none; }
                 <circle cx="200" cy="200" r="186" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="1" />
                 <circle cx="200" cy="200" r="112" fill="none" stroke="rgba(255,255,255,0.13)" stroke-width="1" />
                 <g id="snow-ticks"></g>
-                <text x="200" y="130" text-anchor="middle" fill="#d4d4d8" font-size="11.5" font-weight="600" letter-spacing="2.2">NEW SNOW</text>
                 <text id="snow-24h-val" x="200" y="206" text-anchor="middle" fill="#ffffff" font-size="74" font-weight="600" letter-spacing="-2.5" class="mono">—</text>
                 <text x="200" y="232" text-anchor="middle" fill="#d4d4d8" font-size="13.5" font-weight="500" letter-spacing="1.2">in / 24h</text>
                 <g id="storm-72h-arc">
@@ -385,20 +365,14 @@ svg text { user-select: none; }
           </div>
         </div>
 
-        <div class="pill-row">
-          <div id="ext-powder-pill" class="housing-pill" style="border:1px solid #5b8def;color:#5b8def;background:rgba(91,141,239,0.08)">BASE BUILD</div>
-          <div class="elev-stack">
-            <div id="ext-freeze-pill" class="housing-pill" style="border:1px solid rgba(92,225,230,0.75);color:#5ce1e6;background:rgba(92,225,230,0.08)">ALL SNOW</div>
-            <div class="elev-bars" title="Mountain elevation snow coverage (base to summit)">
-              <span id="elev-bar-0"></span><span id="elev-bar-1"></span><span id="elev-bar-2"></span><span id="elev-bar-3"></span>
-            </div>
-          </div>
-        </div>
-        <div class="hint">Past 24h + next 48h snow</div>
       </div>
 
       <!-- RIGHT: ridge-wind G instrument -->
       <div class="cell">
+        <svg class="bezel-caption spread" viewBox="0 0 200 44" aria-hidden="true">
+          <defs><path id="capArcRight" d="M 6 36 A 250 250 0 0 1 194 36" fill="none" /></defs>
+          <text text-anchor="middle"><textPath href="#capArcRight" startOffset="50%">WIND</textPath></text>
+        </svg>
         <div class="halo-wrap">
           <div class="gauge-housing dial-sub" style="position:relative">
             <div class="gauge-inner-rim">
@@ -413,8 +387,6 @@ svg text { user-select: none; }
                 <g id="wind-axis-ticks"></g>
                 <g id="wind-graduations" font-family="JetBrains Mono, monospace" font-size="8.5" fill="#ffd23f"></g>
                 <text x="150" y="134" text-anchor="middle" fill="#ffd23f" font-size="8" font-weight="600" class="mono">0</text>
-                <text x="56" y="72" text-anchor="middle" fill="#a1a1aa" font-size="9.5" font-weight="600" letter-spacing="1.6">WIND</text>
-                <text x="56" y="84" text-anchor="middle" fill="#52525b" font-size="7.5" font-weight="600" letter-spacing="1.6">MPH</text>
                 <text id="wind-axis-top" x="150" y="22" text-anchor="middle" fill="#a1a1aa" font-size="8.5" font-weight="600" letter-spacing="1.2">HEAD</text>
                 <text id="wind-axis-bottom" x="150" y="286" text-anchor="middle" fill="#a1a1aa" font-size="8.5" font-weight="600" letter-spacing="1.2">TAIL</text>
                 <text id="wind-axis-left" x="16" y="153" text-anchor="middle" fill="#a1a1aa" font-size="8.5" font-weight="600" letter-spacing="1.2">−X</text>
@@ -476,7 +448,6 @@ svg text { user-select: none; }
         <h3 class="panel-title">Telemetry</h3>
         <p class="panel-sub">Select a row to lock the cluster.</p>
       </div>
-      <div class="panel-note"><span style="color:#ff4518">RED RAIN</span> · <span style="color:#ffd23f">YELLOW MIX</span> · <span style="color:#5ce1e6">BLUE SNOW</span></div>
     </div>
     <div class="table-scroll">
       <table class="telemetry">

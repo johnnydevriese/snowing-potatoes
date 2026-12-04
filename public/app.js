@@ -260,24 +260,6 @@ function getBestCorridorId() {
 }
 const activeResort = () => resortById(currentSelection === "C" ? getBestCorridorId() : currentSelection);
 
-function setPill(el, text, color, bg, dim = false) {
-  el.textContent = text;
-  el.style.border = `1px solid ${color}`;
-  el.style.color = color;
-  el.style.background = bg;
-  el.classList.toggle("pill-dim", !!dim);
-  el.classList.toggle("pill-lit", !dim);
-}
-
-/* Concise top-bar summary: lock mode + mountain + 24h + freeze regime. */
-function renderActiveCall(r, snow24, freezeLabel) {
-  const el = document.getElementById("active-call-text");
-  if (!el) return;
-  const mode = currentSelection === "C" ? "AUTO" : "LOCK";
-  const snowTxt = snow24 === null || snow24 === undefined ? "—″/24H" : `${snow24}″/24H`;
-  el.textContent = `${mode} · ${r.name.toUpperCase()} · ${snowTxt} · ${freezeLabel}`;
-}
-
 function initHintsToggle() {
   const btn = document.getElementById("hints-toggle");
   if (!btn) return;
@@ -332,7 +314,6 @@ function renderDashboard(sweep = false) {
   freezeEl.style.color = !hasFreeze ? "#71717a" : isHighFreeze ? "#ff4518" : isBaseMix ? "#ffd23f" : "#5ce1e6";
   freezeEl.style.fontWeight = isHighFreeze || isBaseMix ? "600" : "500";
   document.getElementById("halo-ambient-glow").style.backgroundColor = haloPrimary;
-  document.getElementById("halo-legend-dot").style.backgroundColor = haloPrimary;
   document.getElementById("left-rim-halo").setAttribute("stroke", haloPrimary);
   lastLitSegments = litCount;
   for (let s = 0; s < 14; s++) {
@@ -357,21 +338,17 @@ function renderDashboard(sweep = false) {
   const stormLabel = document.getElementById("storm-72h-label");
   stormLabel.setAttribute("fill", "#5ce1e6");
 
-  // External housing pills + elevation bars: only the firing state lights up.
-  const powderPill = document.getElementById("ext-powder-pill");
-  const s24v = snow24 || 0;
-  if (s24v >= 12) setPill(powderPill, '12"+ DEEP', "#ffd23f", "rgba(255,210,63,0.10)");
-  else if (s24v >= 6) setPill(powderPill, '6"+ POWDER', "#e8c547", "rgba(232,197,71,0.08)");
-  else if (s24v >= 3) setPill(powderPill, '3"+ DUST', "#5ce1e6", "rgba(92,225,230,0.08)");
-  else setPill(powderPill, "BASE BUILD", "#5b8def", "rgba(91,141,239,0.08)", true);
-  const freezePill = document.getElementById("ext-freeze-pill");
-  let barColors, freezeLabel;
-  if (!hasFreeze) { setPill(freezePill, "FRZ —", "#71717a", "rgba(255,255,255,0.03)", true); freezeLabel = "FRZ —"; barColors = ["#3f3f46", "#3f3f46", "#3f3f46", "#3f3f46"]; }
-  else if (isHighFreeze) { setPill(freezePill, "HIGH FREEZE", "#ff4518", "rgba(255,69,24,0.09)"); freezeLabel = "HIGH FREEZE"; barColors = ["#ff4518", "#ff4518", "#ff4518", "#ff4518"]; }
-  else if (isBaseMix) { setPill(freezePill, "BASE MIX", "#ffd23f", "rgba(255,210,63,0.10)"); freezeLabel = "BASE MIX"; barColors = ["#ff4518", "#ffd23f", "#5ce1e6", "#5ce1e6"]; }
-  else { setPill(freezePill, "ALL SNOW", "#5ce1e6", "rgba(92,225,230,0.08)"); freezeLabel = "ALL SNOW"; barColors = ["#5ce1e6", "#5ce1e6", "#5ce1e6", "#5ce1e6"]; }
-  barColors.forEach((col, i) => { document.getElementById(`elev-bar-${i}`).style.backgroundColor = col; });
-  renderActiveCall(r, snow24, freezeLabel);
+  // Forecast header: NWS short forecast + freeze regime, both live.
+  const regime = !hasFreeze ? ["FRZ —", "#71717a"]
+    : isHighFreeze ? ["HIGH FREEZE", "#ff4518"]
+    : isBaseMix ? ["BASE MIX", "#ffd23f"] : ["ALL SNOW", "#5ce1e6"];
+  const p0 = (r.nws && r.nws.periods_48h && r.nws.periods_48h[0]) || {};
+  const fc = !p0.short ? "" :
+    `${p0.name ? p0.name + " · " : ""}${p0.short}${p0.temp_f !== null && p0.temp_f !== undefined ? ` · ${p0.temp_f}°F` : ""}`;
+  document.getElementById("center-forecast").textContent = fc;
+  const rg = document.getElementById("center-regime");
+  rg.textContent = (fc ? " · " : "") + regime[0];
+  rg.style.color = regime[1];
 
   // Left dual instrument: depth needle (left scale) + bulk-density needle (right scale)
   const depthAngle = (-(clamp(depth || 0, 0, 100) / 100) * 170).toFixed(1);
@@ -428,7 +405,7 @@ function renderDashboard(sweep = false) {
     settlePointers(targets);
   }
 
-  renderIntel(r, freezeFt);
+  renderIntel(r);
   if (window.syncRadarSelection) window.syncRadarSelection(currentSelection, r.id);
 }
 
@@ -603,23 +580,11 @@ function avyBadge(zone, a) {
   return `<a class="badge ${cls}" href="${a.link || "#"}" target="_blank" rel="noopener" title="${tip}">${zone} · ${a.danger}</a>`;
 }
 
-function renderIntel(r, freezeFt) {
+function renderIntel(r) {
   const el = document.getElementById("intel-line");
   const avy = Object.entries(r.avalanche || {}).map(([zone, a]) => avyBadge(zone, a)).join("");
-  const flag = r.precip_flag || {};
-  const p0 = (r.nws && r.nws.periods_48h && r.nws.periods_48h[0]) || {};
-  const bearing = ridgeBearing(r.id);
-  const parts = [];
-  if (avy) parts.push(avy);
-  const flagShort = { none: "DRY 48H", "all-snow": "ALL SNOW", mixed: "RAIN/SNOW MIX", rain: "RAIN RISK" }[flag.level];
-  if (flagShort) {
-    const col = flag.level === "rain" ? "#ff6a45" : flag.level === "mixed" ? "#ffd23f" : "#5ce1e6";
-    parts.push(`<span style="color:${col}">●</span><span>${flagShort}</span>`);
-  }
-  if (p0.short) parts.push(`<span>NWS ${p0.name || ""}: ${p0.short}${p0.temp_f !== null && p0.temp_f !== undefined ? ` · ${p0.temp_f}°F` : ""}</span>`);
-  if (freezeFt !== null) parts.push(`<span>FRZ ${(Math.round(freezeFt / 100) / 10).toFixed(1)}k</span>`);
-  if (bearing !== null) parts.push(`<span>RIDGE ${String(Math.round(bearing)).padStart(3, "0")}°</span>`);
-  el.innerHTML = parts.join("");
+  el.innerHTML = avy;
+  el.style.display = avy ? "" : "none";
 }
 
 function renderUpdated() {
@@ -633,30 +598,7 @@ function renderUpdated() {
   document.getElementById("statusDot").className = "status-dot " + (mins < 180 ? "ok" : mins < 720 ? "stale" : "bad");
 }
 
-const getPowderThreshold = () => Number(localStorage.getItem("powderThreshold") || 6);
-const isPowderHit = (s24, s48, thresh = getPowderThreshold()) =>
-  (s24 != null && s24 >= thresh) || (s48 != null && s48 >= thresh);
-
-function renderPowderBanner() {
-  const thresh = getPowderThreshold();
-  document.querySelectorAll("#thresholdBar .btn").forEach((b) => {
-    const on = Number(b.dataset.thresh) === thresh;
-    b.classList.toggle("btn-primary", on);
-    b.setAttribute("aria-pressed", String(on));
-  });
-  const hits = DATA.resorts.filter((r) => {
-    const cc = r.current || {}, p48 = r.projected_48h || {};
-    return isPowderHit(cc.snow_24h_in, cc.snow_48h_in, thresh) || isPowderHit(null, p48.high_in, thresh);
-  });
-  const banner = document.getElementById("powderBanner");
-  if (!hits.length) { banner.hidden = true; return; }
-  banner.hidden = false;
-  document.getElementById("powderBannerText").innerHTML =
-    `<span class="mono-tag">POWDER DAY (${thresh}″+)</span> — ${hits.map((r) => r.name).join(", ")}`;
-}
-
 function renderSnotel() {
-  const thresh = getPowderThreshold();
   const activeId = activeResort().id;
   const fmtBest = (b) => (b && b.in != null ? `${b.in}″ <span class="station-id">(${b.year})</span>` : "—");
   const fmtNorm = (depth, avg10) => {
@@ -678,10 +620,9 @@ function renderSnotel() {
     <tr class="group"><td colspan="12" style="color:${resortColor(r.id)}">${r.name}<span class="gmeta">${meta}</span></td></tr>
     ${r.snotel.map((s) => {
       const h = s.history || {};
-      const hit = isPowderHit(s.snow_24h_in, s.snow_48h_in, thresh);
       const active = r.id === activeId ? " active-row" : "";
       return `
-    <tr class="data${hit ? " powder-hit" : ""}${active}" data-mtn="${r.id}">
+    <tr class="data${active}" data-mtn="${r.id}">
       <td><strong>${s.label}</strong> <span class="station-id">#${s.triplet.split(":")[0]}</span>
         ${s.error ? `<span class="err">Sensor error</span>` : ""}</td>
       <td class="r"><strong>${fmt(s.depth_in, "″")}</strong></td>
@@ -785,16 +726,10 @@ function renderTabs() {
 }
 
 function renderAll() {
-  renderUpdated(); renderPowderBanner(); renderDashboard(true); renderSnotel();
+  renderUpdated(); renderDashboard(true); renderSnotel();
   renderToggles(); renderChart(); renderTabs();
 }
 
-document.querySelectorAll("#thresholdBar .btn").forEach((b) => {
-  b.addEventListener("click", () => {
-    localStorage.setItem("powderThreshold", b.dataset.thresh);
-    if (DATA) { renderPowderBanner(); renderDashboard(); renderSnotel(); }
-  });
-});
 document.querySelectorAll(".gear-btn").forEach((b) => {
   b.addEventListener("click", () => {
     currentSelection = b.dataset.mtn;
