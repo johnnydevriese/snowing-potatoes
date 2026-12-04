@@ -281,6 +281,26 @@ def summarize_station(triplet: str, label: str, begin: str, end: str, now: datet
     d24 = accumulate(snwd, 24, now)
     d48 = accumulate(snwd, 48, now)
 
+    # Conservation of mass: depth gains without SWE gain are sensor noise
+    # (wind dither, melt flicker on bare ground), not snow. Cap accumulation
+    # by the SWE-implied maximum at 3% density — lighter than any natural
+    # snowfall. Stations with no SWE data are never capped.
+    def swe_cap(hours: int) -> float:
+        w_then = value_at_or_before(wteq, now - timedelta(hours=hours))
+        w_now = value_at_or_before(wteq, now)
+        if w_then is None or w_now is None:
+            return float("inf")
+        return max(0.0, w_now - w_then) / 0.03
+
+    def finalize(v: Optional[float], cap: float) -> Optional[float]:
+        if v is None:
+            return None
+        v = round(min(v, cap), 1)
+        return 0.0 if abs(v) < 0.5 else v
+
+    d24 = finalize(d24, swe_cap(24))
+    d48 = finalize(d48, swe_cap(48))
+
     # New-snow density from SWE change over depth change.
     density = None
     slr = None

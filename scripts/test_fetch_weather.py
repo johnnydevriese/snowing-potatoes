@@ -135,6 +135,30 @@ class AccumulateTests(unittest.TestCase):
         self.assertEqual(fw.accumulate(old, 24, NOW), 0.0)
 
 
+class SweCapTests(unittest.TestCase):
+    """Flickering depth on bare ground with flat SWE must score zero."""
+
+    def test_melt_flicker_capped_to_zero(self):
+        snwd = hourly([0, 0, 1, 2, 1, 0, 1, 0, 1, 2, 1, 2, 1, 0, 0, 1],
+                      start="2026-12-03 23:00")
+        wteq = hourly([0.0] * 31 + [0.1] * 4 + [0.0] * 4, start="2026-12-03 00:00")
+        series = {"SNWD": snwd, "WTEQ": wteq, "TOBS": [], "_units": {}}
+        with patch.object(fw, "fetch_snotel_station", return_value=series):
+            with patch.object(fw, "summarize_snotel_history", return_value=None):
+                out = fw.summarize_station(
+                    "769:ID:SNTL", "Soldier R.S.", "2026-12-01", "2026-12-05", NOW)
+        self.assertEqual(out["snow_24h_in"], 0.0)
+        self.assertIsNone(out["density_pct"])
+
+    def test_missing_swe_never_caps(self):
+        series = {"SNWD": hourly([10, 11, 12]), "WTEQ": [], "TOBS": [], "_units": {}}
+        with patch.object(fw, "fetch_snotel_station", return_value=series):
+            with patch.object(fw, "summarize_snotel_history", return_value=None):
+                out = fw.summarize_station(
+                    "999:ID:SNTL", "No Pillow", "2026-12-01", "2026-12-05", NOW)
+        self.assertEqual(out["snow_24h_in"], 2.0)
+
+
 class StormSummaryTests(unittest.TestCase):
     """End-to-end on the 2026-12-04 Bogus shape: spike + real storm."""
 
