@@ -277,6 +277,174 @@ function initHintsToggle() {
   });
 }
 
+/* ——— Terrain telemetry layer ———
+   Header instrumentation: a faceted per-resort ridgeline profile with a live
+   freezing-level horizon, plus a ghosted contour watermark. Freeze mapping
+   always uses the resort's live base/summit elevations from forecast.json.
+   The ridge stroke is open-bottomed: it terminates onto the base horizon
+   line, and only the invisible shade clip closes along it. */
+
+// Faceted ridgeline elevation fractions (0 = base, 1 = summit), left→right.
+const TERRAIN_PROFILES = {
+  brundage: [0,.25,.48,.68,.82,.91,.96,1,.96,.90,.81,.70,.60,.57,0],
+  bogus: [0,.30,.55,.68,.72,.65,.56,.54,.60,.72,.85,1,.85,.45,0],
+  soldier: [0,.13,.27,.41,.55,.69,.83,1,.85,.70,.56,.43,.30,.16,0],
+  tamarack: [0,.55,.85,1,.96,.92,.87,.82,.77,.71,.65,.58,.50,.40,0],
+  sunvalley: [0,.14,.28,.42,.56,.70,.84,1,.86,.72,.58,.44,.30,.15,0],
+};
+const TOPO = { x0: 4, x1: 248, yTop: 8, yBase: 52 };
+
+function ridgePoints(fracs) {
+  const n = fracs.length - 1;
+  return fracs.map((f, i) => [
+    TOPO.x0 + (TOPO.x1 - TOPO.x0) * (i / n),
+    TOPO.yBase - f * (TOPO.yBase - TOPO.yTop),
+  ]);
+}
+/* Crisp straight facets; endpoints land exactly on the base horizon. */
+function ridgePathD(pts) {
+  return "M" + pts.map((p) => `${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" L");
+}
+/* Map a freezing-level altitude onto the profile. Out-of-range levels report
+   a state instead of a line position — no floating dashed lines. */
+function freezeYFor(freezeFt, baseFt, summitFt) {
+  if (freezeFt === null || freezeFt === undefined) return { y: TOPO.yBase, state: "none" };
+  if (freezeFt < baseFt) return { y: TOPO.yBase, state: "below" };
+  if (freezeFt > summitFt) return { y: TOPO.yTop, state: "above" };
+  const span = Math.max(1, summitFt - baseFt);
+  return { y: TOPO.yBase - ((freezeFt - baseFt) / span) * (TOPO.yBase - TOPO.yTop), state: "in" };
+}
+
+function paintRidge(r, freezeFt) {
+  const fracs = TERRAIN_PROFILES[r.id] || TERRAIN_PROFILES.bogus;
+  const pts = ridgePoints(fracs);
+  const d = ridgePathD(pts);
+  document.getElementById("topo-ridge-path").setAttribute("d", d);
+  document.getElementById("topo-clip-path").setAttribute("d",
+    `${d} L ${TOPO.x1} ${TOPO.yBase} L ${TOPO.x0} ${TOPO.yBase} Z`);
+  document.getElementById("topo-tick-summit").textContent = `${r.summit_ft.toLocaleString()}'`;
+  document.getElementById("topo-tick-base").textContent = `${r.base_ft.toLocaleString()}'`;
+  const { y, state } = freezeYFor(freezeFt, r.base_ft, r.summit_ft);
+  const line = document.getElementById("topo-freeze-line");
+  const snowRect = document.getElementById("topo-snow-rect");
+  const flag = document.getElementById("topo-flag");
+  const live = freezeFt === null || freezeFt === undefined ? "—" : `${freezeFt.toLocaleString()}'`;
+  if (state === "in") {
+    line.style.display = "";
+    line.setAttribute("y1", y.toFixed(1)); line.setAttribute("y2", y.toFixed(1));
+    snowRect.setAttribute("fill", "url(#topo-cyan-grad)");
+    snowRect.setAttribute("height", Math.max(0, y).toFixed(1));
+    flag.textContent = "";
+  } else {
+    line.style.display = "none";
+    if (state === "below") {
+      snowRect.setAttribute("fill", "rgba(92,225,230,0.14)");
+      snowRect.setAttribute("height", String(TOPO.yBase));
+      flag.setAttribute("fill", "#5CE1E6");
+      flag.textContent = `SNOW TO BASE (${live})`;
+    } else if (state === "above") {
+      snowRect.setAttribute("height", "0");
+      flag.setAttribute("fill", "rgba(255,106,69,0.9)");
+      flag.textContent = `FREEZE ABOVE SUMMIT (${live})`;
+    } else {
+      snowRect.setAttribute("height", "0");
+      flag.setAttribute("fill", "#71717a");
+      flag.textContent = "FREEZE LVL —";
+    }
+  }
+  document.getElementById("topo-ridge-svg").setAttribute("aria-label",
+    `${r.name} elevation profile, freezing level ${freezeFt === null ? "unknown" : freezeFt.toLocaleString() + " feet"}`);
+}
+
+/* Ghosted contour watermark: baked 100 ft Terrarium-tile contours per resort
+   (see scripts/bake_contours.py), with seeded synthetic rings as the offline
+   fallback so the header never renders bare. */
+const TOPO_BG = {
+  bogus:     { lobes: [[380, 100, 80, 36], [820, 100, 110, 44]], rings: 5, gx: 26, gy: 9 },
+  soldier:   { lobes: [[600, 100, 60, 44]], rings: 7, gx: 18, gy: 8 },
+  brundage:  { lobes: [[600, 100, 170, 46]], rings: 5, gx: 34, gy: 9 },
+  tamarack:  { lobes: [[600, 100, 300, 30]], rings: 6, gx: 30, gy: 9 },
+  sunvalley: { lobes: [[600, 100, 90, 56]], rings: 6, gx: 24, gy: 11 },
+};
+function hashStr(s) {
+  let h = 2166136261;
+  for (const ch of s) { h ^= ch.codePointAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function topoRingD(cx, cy, rx, ry, rnd) {
+  const p1 = rnd() * Math.PI * 2, p2 = rnd() * Math.PI * 2, N = 30;
+  let d = "";
+  for (let i = 0; i <= N; i++) {
+    const t = (i / N) * Math.PI * 2;
+    const w = 1 + 0.10 * Math.sin(3 * t + p1) + 0.06 * Math.sin(5 * t + p2);
+    d += (i === 0 ? "M" : "L") + (cx + rx * w * Math.cos(t)).toFixed(1) + " " + (cy + ry * w * Math.sin(t)).toFixed(1);
+  }
+  return d + " Z";
+}
+function topoBgPaths(resortId) {
+  const cfg = TOPO_BG[resortId] || TOPO_BG.bogus;
+  const rnd = mulberry32(hashStr(resortId));
+  const out = [];
+  for (const [cx, cy, rx, ry] of cfg.lobes)
+    for (let i = 0; i < cfg.rings; i++)
+      out.push(topoRingD(cx, cy, rx + i * cfg.gx, ry + i * cfg.gy, rnd));
+  return out;
+}
+let CONTOURS = {};
+function paintTopoBg(resortId) {
+  const g = document.getElementById("topo-bg-g");
+  const c = CONTOURS[resortId];
+  if (c && c.mid) {
+    let html = `<path d="${c.mid}" fill="none" stroke="rgba(255,255,255,0.035)" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round"/>`;
+    html += `<path d="${c.idx}" fill="none" stroke="rgba(255,255,255,0.065)" stroke-width="1.25" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if (c.labels && c.labels.length) {
+      html += `<g font-size="8" fill="rgba(255,255,255,0.09)" text-anchor="middle">` +
+        c.labels.map((l) => `<text x="${l.x}" y="${l.y}" transform="rotate(${l.a} ${l.x} ${l.y})" dominant-baseline="central">${l.t}</text>`).join("") +
+        `</g>`;
+    }
+    g.innerHTML = html;
+  } else {
+    g.innerHTML = topoBgPaths(resortId)
+      .map((d) => `<path d="${d}" fill="none" stroke="rgba(255,255,255,0.045)" stroke-width="1"/>`).join("");
+  }
+}
+
+let terrainGen = 0;
+function paintTerrain(r, freezeFt) {
+  paintRidge(r, freezeFt);
+  paintTopoBg(r.id);
+}
+/* Cross-fade the terrain layer on resort switches (250ms ease out, repaint,
+   250ms ease in); instant when reduced-motion is on or no sweep plays. */
+function renderTerrain(r, freezeFt, animate) {
+  const els = [document.getElementById("topo-ridge-svg"),
+    document.getElementById("topo-bg-svg")];
+  if (!animate || REDUCED) {
+    terrainGen++;
+    paintTerrain(r, freezeFt);
+    els.forEach((el) => { el.style.opacity = "1"; });
+    return;
+  }
+  const gen = ++terrainGen;
+  els.forEach((el) => { el.style.opacity = "0"; });
+  setTimeout(() => {
+    if (gen !== terrainGen) return;
+    paintTerrain(r, freezeFt);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (gen !== terrainGen) return;
+      els.forEach((el) => { el.style.opacity = "1"; });
+    }));
+  }, 250);
+}
+
 /* Render the full cluster, halo state, and split-header telemetry from live data. */
 function renderDashboard(sweep = false) {
   const r = activeResort();
@@ -300,6 +468,7 @@ function renderDashboard(sweep = false) {
   const summitF = summitTempF(r);
   document.getElementById("dash-mtn-title").textContent = r.name.toUpperCase();
   document.getElementById("dash-elev-sub").textContent = `${r.base_ft.toLocaleString()}' – ${r.summit_ft.toLocaleString()}'`;
+  renderTerrain(r, freezeFt, sweep);
   const freezeEl = document.getElementById("tele-freeze");
   const nums = { snow24, storm: storm72, depth, density: bulkDensity, swe, pctNorm,
     summit: summitF, freeze: freezeFt, wind, comp: null };
@@ -761,8 +930,10 @@ initHintsToggle();
 Promise.all([
   fetch("data/forecast.json").then((r) => { if (!r.ok) throw new Error(`forecast.json ${r.status}`); return r.json(); }),
   fetch("data/ridges.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
-]).then(([data, ridges]) => {
+  fetch("data/contours.json").then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
+]).then(([data, ridges, contours]) => {
     DATA = data; RIDGES = ridges || {};
+    CONTOURS = (contours && contours.resorts) || {};
     document.getElementById("loader").hidden = true;
     document.getElementById("content").hidden = false;
     initGaugeMarkings();

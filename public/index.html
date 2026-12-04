@@ -113,10 +113,25 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
      desktop — overflow runs left into the empty middle column, right edge flush. */
   .dash-head { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 12px; align-items: start; }
   .dash-id { grid-column: 1; padding-left: max(0px, calc((100% - 286px) / 2)); margin-left: min(0px, calc((100% - 286px) / 2)); }
+  .dash-terrain { grid-column: 2; }
   .dash-tele { grid-column: 3; padding-right: max(0px, calc((100% - 268px) / 2)); margin-right: min(0px, calc((100% - 268px) / 2)); }
   .dash-mtn-title { white-space: nowrap; }
   .dash-tele .tele-row { flex-wrap: nowrap; white-space: nowrap; }
 }
+
+/* ——— Terrain telemetry layer (ridge silhouette + aspect badge + contour ghost) ——— */
+.dash-head { position: relative; }
+.dash-id, .dash-terrain, .dash-tele { position: relative; z-index: 1; }
+.topo-watermark { position: absolute; inset: -14px -16px -38px; z-index: 0; pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 22%, transparent 88%), linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to bottom, #000 0%, #000 22%, transparent 88%), linear-gradient(to right, transparent 0, #000 14%, #000 86%, transparent 100%);
+  mask-composite: intersect; }
+.topo-watermark svg { width: 100%; height: 100%; display: block; }
+.dash-terrain { display: flex; justify-content: center; align-items: flex-start; padding-top: 2px; }
+#topo-ridge-svg { width: 300px; height: 72px; display: block; overflow: visible; }
+#topo-ridge-svg text, #topo-bg-g text { font-family: var(--mono); }
+.terrain-xfade { transition: opacity 250ms ease; }
 
 /* ——— Needles ——— */
 .gauge-needle, .sub-needle { transition: transform 1.6s cubic-bezier(0.22, 1.16, 0.36, 1); will-change: transform; }
@@ -254,6 +269,11 @@ svg text { user-select: none; }
   <main id="content" hidden>
   <section class="chassis" aria-label="Instrument cluster">
     <div class="dash-head">
+      <div class="topo-watermark" aria-hidden="true">
+        <svg id="topo-bg-svg" class="terrain-xfade" viewBox="0 0 1200 1200" preserveAspectRatio="xMidYMid slice">
+          <g id="topo-bg-g"></g>
+        </svg>
+      </div>
       <div class="dash-id">
         <h2 id="dash-mtn-title" class="dash-mtn-title">—</h2>
         <div id="dash-elev-sub" class="dash-elev-sub">—</div>
@@ -269,6 +289,28 @@ svg text { user-select: none; }
           <span id="selector-mode-hint">AUTO</span>
           <span class="hint" style="margin:0;text-align:left">C auto best · tap to lock</span>
         </div>
+      </div>
+      <div class="dash-terrain">
+        <svg id="topo-ridge-svg" class="terrain-xfade" viewBox="0 0 300 72" role="img" aria-label="Elevation profile with live freezing level">
+          <defs>
+            <linearGradient id="topo-cyan-grad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#5CE1E6" stop-opacity="0.16" />
+              <stop offset="1" stop-color="#5CE1E6" stop-opacity="0" />
+            </linearGradient>
+            <clipPath id="topo-clip"><path id="topo-clip-path" d="" /></clipPath>
+          </defs>
+          <rect id="topo-snow-rect" x="4" y="0" width="244" height="0" fill="url(#topo-cyan-grad)" clip-path="url(#topo-clip)" />
+          <line x1="4" y1="52" x2="248" y2="52" stroke="rgba(255,255,255,0.15)" stroke-width="1" />
+          <path id="topo-ridge-path" d="" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.25" stroke-linejoin="miter" stroke-linecap="butt" />
+          <line id="topo-freeze-line" x1="4" y1="0" x2="248" y2="0" stroke="#5CE1E6" stroke-width="1" stroke-dasharray="3 3" />
+          <g id="topo-ticks" font-size="10" fill="rgba(255,255,255,0.5)">
+            <line x1="248" y1="8" x2="252" y2="8" stroke="rgba(255,255,255,0.25)" stroke-width="1" />
+            <line x1="248" y1="52" x2="252" y2="52" stroke="rgba(255,255,255,0.25)" stroke-width="1" />
+            <text id="topo-tick-summit" x="296" y="11" text-anchor="end">—</text>
+            <text id="topo-tick-base" x="296" y="55" text-anchor="end">—</text>
+          </g>
+          <text id="topo-flag" x="126" y="66" text-anchor="middle" font-size="10" fill="#5CE1E6" opacity="0.9" letter-spacing="0.06em"></text>
+        </svg>
       </div>
       <div class="dash-tele" aria-label="Key telemetry">
         <div class="tele-row">

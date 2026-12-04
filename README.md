@@ -22,6 +22,7 @@ Every hour, GitHub Actions runs `scripts/fetch_weather.py`, which pulls:
 | Open-Meteo (HRRR/NAM) | 72h freezing level, precip, snowfall, wind at 3 km |
 | Avalanche.org (SNFAC) | Zone danger ratings for Soldier / Wood River / Galena |
 | USGS 3DEP (one-off) | Real base→summit terrain transects in `public/data/ridges.json` (via `scripts/sample_ridges.py`) |
+| Terrarium tiles (one-off) | Baked 100 ft summit contours per resort in `public/data/contours.json` (via `scripts/bake_contours.py`) |
 
 Output is a single `public/data/forecast.json` committed back to the repo,
 which triggers a static redeploy. `scripts/synthesize_briefing.py` optionally
