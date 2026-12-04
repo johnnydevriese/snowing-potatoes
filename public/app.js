@@ -6,6 +6,7 @@ let DATA = null, RIDGES = {}, chart = null, currentSelection = "C"; // C = corri
 let sweepGen = 0, lastLitSegments = 0;
 const REDUCED = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SPRING = "transform 1.6s cubic-bezier(0.22, 1.32, 0.36, 1)";
+const STORM_ARC_LEN = 151; // must match the arc's stroke-dasharray in index.html
 const activeResorts = new Set(["bogus", "soldier", "brundage", "tamarack", "sunvalley"]);
 const resortColor = (id) => RESORT_INK[id] || "#a1a1aa";
 const fmt = (v, s = "") => (v === null || v === undefined ? "—" : `${v}${s}`);
@@ -348,9 +349,10 @@ function renderDashboard(sweep = false) {
   // Center tachometer needle, hero readout, 72h arc
   const cappedSnow = clamp(snow24 || 0, 0, 20);
   const snowAngle = (-125 + (cappedSnow / 20) * 250).toFixed(1);
-  const arcLen = 151, stormFrac = clamp(storm72 / 24, 0, 1);
+  const stormFrac = clamp(storm72 / 24, 0, 1);
+  const stormOff = (STORM_ARC_LEN * (1 - stormFrac)).toFixed(1);
   const prog = document.getElementById("storm-72h-progress");
-  prog.setAttribute("stroke-dashoffset", (arcLen * (1 - stormFrac)).toFixed(1));
+  prog.setAttribute("stroke-dashoffset", stormOff);
   prog.setAttribute("stroke", "#5ce1e6");
   const stormLabel = document.getElementById("storm-72h-label");
   stormLabel.setAttribute("fill", "#5ce1e6");
@@ -415,8 +417,8 @@ function renderDashboard(sweep = false) {
     nums.comp = comp;
   }
 
-  // Pointers + numbers: full self-test sweep when switching areas, direct set otherwise.
-  const targets = { snowAngle, depthAngle, densityAngle, windDx, windDy };
+  // Pointers + numbers: full sweep up from zero when switching areas, direct set otherwise.
+  const targets = { snowAngle, depthAngle, densityAngle, windDx, windDy, stormOff };
   if (sweep && !REDUCED) sweepPointers(targets, nums);
   else {
     sweepGen++; // invalidate any in-flight sweep; latest render wins
@@ -560,8 +562,8 @@ function countClusterNumbers(o) {
   });
 }
 
-/* Cluster self-test: needles kick to full scale, numbers zero out, wind dot
-   re-centers, halo cascades — then everything settles into the new area. */
+/* Cluster sweep: needles drop to zero, numbers zero out, wind dot re-centers,
+   halo cascades — then everything rises together into the new area. */
 function sweepPointers(t, nums) {
   const gen = ++sweepGen;
   stopCounts();
@@ -573,11 +575,12 @@ function sweepPointers(t, nums) {
   const line = document.getElementById("wind-vector-line");
   [snowN, depN, densityN, dot].forEach((n) => { n.style.transition = fast; });
   line.style.transition = "all 0.45s cubic-bezier(0.3, 0.7, 0.4, 1)";
-  snowN.style.transform = "rotate(125deg)";
-  depN.style.transform = "rotate(-170deg)";
-  densityN.style.transform = "rotate(170deg)";
+  snowN.style.transform = "rotate(-125deg)";
+  depN.style.transform = "rotate(0deg)";
+  densityN.style.transform = "rotate(0deg)";
   dot.style.transform = "translate(0px, 0px)";
   line.setAttribute("x2", "150"); line.setAttribute("y2", "150");
+  document.getElementById("storm-72h-progress").setAttribute("stroke-dashoffset", String(STORM_ARC_LEN));
   paintZeroNumbers(nums);
   for (let s = 0; s < 14; s++) {
     document.getElementById(`halo-seg-${s}`).style.transitionDelay = s < lastLitSegments ? `${s * 48}ms` : "0ms";
@@ -585,6 +588,7 @@ function sweepPointers(t, nums) {
   setTimeout(() => {
     if (gen !== sweepGen) return;
     settlePointers(t);
+    document.getElementById("storm-72h-progress").setAttribute("stroke-dashoffset", t.stormOff);
     countClusterNumbers(nums);
     setTimeout(() => { if (gen === sweepGen) clearHaloDelays(); }, 1400);
   }, 480);
