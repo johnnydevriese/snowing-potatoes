@@ -277,7 +277,7 @@ function initHintsToggle() {
   });
 }
 
-/* Render the full cluster, halo state, and external pills from live data. */
+/* Render the full cluster, halo state, and split-header telemetry from live data. */
 function renderDashboard(sweep = false) {
   const r = activeResort();
   const c = r.current || {}, st = primaryStation(r);
@@ -296,11 +296,11 @@ function renderDashboard(sweep = false) {
   document.getElementById("selector-mode-hint").textContent = currentSelection === "C" ? "AUTO" : "LOCK";
   document.querySelectorAll(".gear-btn").forEach((b) => b.classList.toggle("active", b.dataset.mtn === currentSelection));
 
-  // Top housing readouts (names paint now; summit + freeze numbers tween with the sweep)
+  // Split header: mountain identity paints now; summit + freeze numbers tween with the sweep.
   const summitF = summitTempF(r);
-  document.getElementById("housing-mtn-title").textContent = r.name.toUpperCase();
-  document.getElementById("housing-elev-sub").textContent = `${r.base_ft.toLocaleString()}' – ${r.summit_ft.toLocaleString()}'`;
-  const freezeEl = document.getElementById("housing-freeze-elev");
+  document.getElementById("dash-mtn-title").textContent = r.name.toUpperCase();
+  document.getElementById("dash-elev-sub").textContent = `${r.base_ft.toLocaleString()}' – ${r.summit_ft.toLocaleString()}'`;
+  const freezeEl = document.getElementById("tele-freeze");
   const nums = { snow24, storm: storm72, depth, density: bulkDensity, swe, pctNorm,
     summit: summitF, freeze: freezeFt, wind, comp: null };
 
@@ -338,16 +338,29 @@ function renderDashboard(sweep = false) {
   const stormLabel = document.getElementById("storm-72h-label");
   stormLabel.setAttribute("fill", "#5ce1e6");
 
-  // Forecast header: NWS short forecast + freeze regime, both live.
+  // Right telemetry rail: NWS short forecast + freeze regime, both live.
+  // Segments hide when their data is missing so lone separators never dangle.
   const regime = !hasFreeze ? ["FRZ —", "#71717a"]
     : isHighFreeze ? ["HIGH FREEZE", "#ff4518"]
     : isBaseMix ? ["BASE MIX", "#ffd23f"] : ["ALL SNOW", "#5ce1e6"];
   const p0 = (r.nws && r.nws.periods_48h && r.nws.periods_48h[0]) || {};
-  const fc = !p0.short ? "" :
-    `${p0.name ? p0.name + " · " : ""}${p0.short}${p0.temp_f !== null && p0.temp_f !== undefined ? ` · ${p0.temp_f}°F` : ""}`;
-  document.getElementById("center-forecast").textContent = fc;
-  const rg = document.getElementById("center-regime");
-  rg.textContent = (fc ? " · " : "") + regime[0];
+  const hasShort = !!p0.short;
+  const hasTemp = hasShort && p0.temp_f !== null && p0.temp_f !== undefined;
+  const isDay = p0.daytime === true ? true
+    : p0.daytime === false ? false : !/night|evening/i.test(p0.name || "");
+  const fcShort = document.getElementById("tele-fc-short");
+  fcShort.textContent = hasShort ? p0.short : "";
+  fcShort.hidden = !hasShort;
+  const fcTempLabel = document.getElementById("tele-fc-temp-label");
+  fcTempLabel.textContent = isDay ? "High" : "Low";
+  fcTempLabel.hidden = !hasTemp;
+  const fcTemp = document.getElementById("tele-fc-temp");
+  fcTemp.textContent = hasTemp ? `${p0.temp_f}°F` : "";
+  fcTemp.hidden = !hasTemp;
+  document.getElementById("tele-dot-1").hidden = !hasTemp;
+  document.getElementById("tele-dot-2").hidden = !hasShort;
+  const rg = document.getElementById("tele-regime");
+  rg.textContent = regime[0];
   rg.style.color = regime[1];
 
   // Left dual instrument: depth needle (left scale) + bulk-density needle (right scale)
@@ -485,11 +498,11 @@ function paintPackSub(o, e, done) {
     : done ? `${o.pctNorm}% OF 10Y AVG` : `${Math.round(o.pctNorm * e)}% OF 10Y AVG`;
   document.getElementById("snowpack-external-sub").textContent = `${s} · ${n}`;
 }
-function paintHousingNums(o, e, done) {
-  document.getElementById("housing-summit-temp").textContent = (o.summit === null || done)
+function paintTeleNums(o, e, done) {
+  document.getElementById("tele-summit").textContent = (o.summit === null || done)
     ? (o.summit === null ? "—" : `${o.summit}°F`)
     : `${Math.round(o.summit * e)}°F`;
-  document.getElementById("housing-freeze-elev").textContent = (o.freeze === null || done)
+  document.getElementById("tele-freeze").textContent = (o.freeze === null || done)
     ? (o.freeze === null ? "—" : `${o.freeze.toLocaleString()}'`)
     : `${Math.round(o.freeze * e).toLocaleString()}'`;
 }
@@ -517,7 +530,7 @@ function paintWindVector(o, e, done) {
     : `E ${snum(x)} · N ${snum(h)}`;
 }
 const CLUSTER_PAINTERS = [paintHero, paintStorm, paintPackReadout, paintPackSub,
-  paintHousingNums, paintWindReadout, paintWindVector];
+  paintTeleNums, paintWindReadout, paintWindVector];
 const paintZeroNumbers = (o) => CLUSTER_PAINTERS.forEach((p) => p(o, 0, false));
 const paintFinalNumbers = (o) => CLUSTER_PAINTERS.forEach((p) => p(o, 1, true));
 /* Count every nonzero number up from zero; static fields (nulls, zeros) paint once. */

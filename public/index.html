@@ -62,13 +62,13 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
   border: 1px solid rgba(255, 255, 255, 0.07);
   box-shadow: 0 32px 80px rgba(0,0,0,0.92), inset 0 1px 0 rgba(255,255,255,0.09), inset 0 -1px 0 rgba(0,0,0,0.9); }
 @media (min-width: 640px) { .chassis { padding: 28px 32px 30px; } }
-.sec-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.dash-foot { display: flex; justify-content: flex-end; margin-top: 14px; }
 .btn { padding: 5px 12px; border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; background: #0d0e11; color: var(--text-muted); font: 600 11px var(--sans); letter-spacing: 0.06em; cursor: pointer; transition: all 0.2s ease; }
 .btn:hover { border-color: rgba(255,255,255,0.28); color: #fff; background: #14151a; }
 .btn-primary { background: #1a1b21; border-color: var(--ferrari-yellow); color: #fff; box-shadow: 0 0 12px rgba(232,197,71,0.18); }
 
 /* ——— Three-gauge cluster layout ——— */
-.cluster-grid { display: grid; grid-template-columns: 1fr; gap: 28px; margin-top: 20px; justify-items: center; align-items: center; position: relative; }
+.cluster-grid { display: grid; grid-template-columns: 1fr; gap: 28px; margin-top: 10px; justify-items: center; align-items: center; position: relative; }
 @media (min-width: 1024px) { .cluster-grid { grid-template-columns: 1fr 1.6fr 1fr; gap: 12px; } }
 .cell { display: flex; flex-direction: column; align-items: center; width: 100%; position: relative; }
 .cell-center { order: -1; }
@@ -96,7 +96,27 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
 .bezel-caption.wide { width: 240px; }
 .bezel-caption text { font: 600 12.5px var(--sans); letter-spacing: 3px; fill: #d4d4d8; paint-order: stroke; stroke: rgba(5,5,6,0.85); stroke-width: 3px; }
 .bezel-caption.spread text { letter-spacing: 8px; }
-.forecast-line { margin: 4px 0 0; font: 400 12.5px/1.5 var(--sans); color: var(--text-primary); text-align: center; max-width: 440px; }
+/* ——— Editorial split header: mountain identity left, telemetry right ——— */
+.dash-head { display: flex; flex-direction: column; gap: 12px; margin-top: 14px; }
+.dash-mtn-title { margin: 0; font-size: 19px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #ffffff; }
+.dash-elev-sub { margin-top: 2px; font: 400 11px var(--mono); letter-spacing: 0.08em; color: var(--text-muted); }
+.dash-tele { display: flex; flex-direction: column; gap: 2px; }
+.tele-row { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: baseline; column-gap: 6px;
+  font: 500 11px/1.9 var(--mono); letter-spacing: 0.06em; text-transform: uppercase; }
+.tele-row .tl { color: var(--text-faint); font-weight: 500; }
+.tele-row .tv { color: #e4e4e7; font-weight: 600; }
+.tele-row .tdot { color: #52525b; margin: 0 4px; }
+.tele-row [hidden] { display: none; }
+@media (min-width: 1024px) {
+  /* Mirror the gauge grid; pad each column so text aligns with its dial's outer
+     edge (left halo svg: 286px, right housing: 268px). Tele rows never wrap on
+     desktop — overflow runs left into the empty middle column, right edge flush. */
+  .dash-head { display: grid; grid-template-columns: 1fr 1.6fr 1fr; gap: 12px; align-items: start; }
+  .dash-id { grid-column: 1; padding-left: max(0px, calc((100% - 286px) / 2)); margin-left: min(0px, calc((100% - 286px) / 2)); }
+  .dash-tele { grid-column: 3; padding-right: max(0px, calc((100% - 268px) / 2)); margin-right: min(0px, calc((100% - 268px) / 2)); }
+  .dash-mtn-title { white-space: nowrap; }
+  .dash-tele .tele-row { flex-wrap: nowrap; white-space: nowrap; }
+}
 
 /* ——— Needles ——— */
 .gauge-needle, .sub-needle { transition: transform 1.6s cubic-bezier(0.22, 1.16, 0.36, 1); will-change: transform; }
@@ -106,8 +126,8 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
 .wind-dot { transition: transform 1.6s cubic-bezier(0.22, 1.16, 0.36, 1); }
 #wind-vector-line { transition: all 1.6s cubic-bezier(0.22, 1.16, 0.36, 1); }
 
-/* ——— Gear selector pill ——— */
-.gear-stack { display: flex; align-items: center; justify-content: flex-start; gap: 10px; margin-top: 18px; padding: 0 4px; }
+/* ——— Mountain selector pill (lives in the split header's left stack) ——— */
+.gear-stack { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 2px 10px; margin-top: 10px; padding: 0; }
 .gear-pill-housing { border-radius: 16px; padding: 6px; display: flex; align-items: center; gap: 6px; background: linear-gradient(180deg, #101114 0%, #09090b 100%);
   border: 1px solid rgba(255,255,255,0.1); box-shadow: inset 0 2px 6px rgba(0,0,0,0.95), 0 1px 0 rgba(255,255,255,0.05); }
 .gear-btn { width: 30px; height: 30px; border: none; border-radius: 50%; font: 700 10px var(--sans); letter-spacing: 0.04em; display: flex; align-items: center; justify-content: center;
@@ -117,17 +137,12 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
   box-shadow: 0 0 14px rgba(255,255,255,0.35), inset 0 -1px 2px rgba(0,0,0,0.35); transform: scale(1.04); }
 #selector-mode-hint { font-size: 9px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-faint); }
 
-/* ——— Housing readouts, pills, labels ——— */
-.housing-row { width: 100%; max-width: 440px; display: flex; align-items: flex-start; justify-content: space-between; padding: 0 16px; margin-bottom: 4px; z-index: 10; font-family: var(--mono); }
-.housing-val { font-size: 13px; font-weight: 500; color: #d4d4d8; }
-.housing-cap { font-size: 9px; text-transform: uppercase; letter-spacing: 0.16em; color: var(--text-faint); }
-.housing-title { font-size: 13px; font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; color: #f4f4f6; text-align: center; }
+/* ——— External dial readouts ——— */
 .ext-label { margin-top: 8px; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 8px; font: 400 11px var(--mono); letter-spacing: 0.06em; color: var(--text-muted); }
 /* ——— Contrast tiers: recessed silkscreen hints vs illuminated active ——— */
 .hint { margin-top: 6px; font: 600 9px var(--sans); letter-spacing: 0.14em; text-transform: uppercase; color: #3f4249; text-shadow: 0 1px 0 rgba(0,0,0,0.9); text-align: center; max-width: 290px; line-height: 1.55; }
 body.hints-dim .hint { opacity: 0.3; }
 body.hints-dim .silk { opacity: 0.35; }
-.sec-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
 #hints-toggle { font-size: 10px; padding: 5px 10px; letter-spacing: 0.1em; }
 tr.data.active-row td:first-child { box-shadow: inset 2px 0 0 var(--ferrari-yellow); }
 .ext-label .strong { color: #e4e4e7; font-weight: 600; }
@@ -238,9 +253,39 @@ svg text { user-select: none; }
 
   <main id="content" hidden>
   <section class="chassis" aria-label="Instrument cluster">
-    <div class="sec-head">
-      <div class="sec-controls">
-        <button id="hints-toggle" class="btn" aria-pressed="true" title="Dim helper hints">HINTS: ON</button>
+    <div class="dash-head">
+      <div class="dash-id">
+        <h2 id="dash-mtn-title" class="dash-mtn-title">—</h2>
+        <div id="dash-elev-sub" class="dash-elev-sub">—</div>
+        <div class="gear-stack">
+          <div class="gear-pill-housing" role="group" aria-label="Resort selector">
+            <button type="button" data-mtn="C" class="gear-btn active" title="Corridor Best (Auto)">C</button>
+            <button type="button" data-mtn="bogus" class="gear-btn" title="Bogus Basin">BG</button>
+            <button type="button" data-mtn="soldier" class="gear-btn" title="Soldier Mountain">SM</button>
+            <button type="button" data-mtn="brundage" class="gear-btn" title="Brundage Mountain">BR</button>
+            <button type="button" data-mtn="tamarack" class="gear-btn" title="Tamarack Resort">TM</button>
+            <button type="button" data-mtn="sunvalley" class="gear-btn" title="Sun Valley (Baldy)">SV</button>
+          </div>
+          <span id="selector-mode-hint">AUTO</span>
+          <span class="hint" style="margin:0;text-align:left">C auto best · tap to lock</span>
+        </div>
+      </div>
+      <div class="dash-tele" aria-label="Key telemetry">
+        <div class="tele-row">
+          <span class="tl">Summit</span>
+          <span class="tv" id="tele-summit">—</span>
+          <span class="tdot" aria-hidden="true">·</span>
+          <span class="tl">Freeze lvl</span>
+          <span class="tv" id="tele-freeze">—</span>
+        </div>
+        <div class="tele-row">
+          <span class="tv" id="tele-fc-short"></span>
+          <span class="tdot" id="tele-dot-1" aria-hidden="true">·</span>
+          <span class="tl" id="tele-fc-temp-label">High</span>
+          <span class="tv" id="tele-fc-temp"></span>
+          <span class="tdot" id="tele-dot-2" aria-hidden="true">·</span>
+          <span class="tv" id="tele-regime">—</span>
+        </div>
       </div>
     </div>
 
@@ -306,22 +351,6 @@ svg text { user-select: none; }
 
       <!-- CENTER: 24h snowfall tachometer -->
       <div class="cell cell-center">
-        <div class="housing-row">
-          <div style="text-align:left">
-            <div id="housing-summit-temp" class="housing-val">—</div>
-            <div class="housing-cap">Summit</div>
-          </div>
-          <div>
-            <div id="housing-mtn-title" class="housing-title">—</div>
-            <div id="housing-elev-sub" class="housing-cap" style="text-align:center">—</div>
-          </div>
-          <div style="text-align:right">
-            <div id="housing-freeze-elev" class="housing-val">—</div>
-            <div class="housing-cap">Freeze lvl</div>
-          </div>
-        </div>
-        <div class="forecast-line"><span id="center-forecast"></span><span id="center-regime"></span></div>
-
         <svg class="bezel-caption wide" viewBox="0 0 200 44" aria-hidden="true">
           <defs><path id="capArcCenter" d="M 6 36 A 250 250 0 0 1 194 36" fill="none" /></defs>
           <text text-anchor="middle"><textPath href="#capArcCenter" startOffset="50%">NEW SNOW</textPath></text>
@@ -411,17 +440,8 @@ svg text { user-select: none; }
 
     <div class="intel" id="intel-line"></div>
 
-    <div class="gear-stack">
-      <div class="gear-pill-housing" role="group" aria-label="Resort selector">
-        <button type="button" data-mtn="C" class="gear-btn active" title="Corridor Best (Auto)">C</button>
-        <button type="button" data-mtn="bogus" class="gear-btn" title="Bogus Basin">BG</button>
-        <button type="button" data-mtn="soldier" class="gear-btn" title="Soldier Mountain">SM</button>
-        <button type="button" data-mtn="brundage" class="gear-btn" title="Brundage Mountain">BR</button>
-        <button type="button" data-mtn="tamarack" class="gear-btn" title="Tamarack Resort">TM</button>
-        <button type="button" data-mtn="sunvalley" class="gear-btn" title="Sun Valley (Baldy)">SV</button>
-      </div>
-      <span id="selector-mode-hint">AUTO</span>
-      <span class="hint" style="margin:0;text-align:left">C auto best · tap to lock</span>
+    <div class="dash-foot">
+      <button id="hints-toggle" class="btn" aria-pressed="true" title="Dim helper hints">HINTS: ON</button>
     </div>
   </section>
 

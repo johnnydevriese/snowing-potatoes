@@ -359,6 +359,7 @@ def fetch_nws_point(lat: float, lon: float) -> dict:
             {
                 "name": p.get("name"),
                 "temp_f": p.get("temperature"),
+                "daytime": p.get("isDaytime"),
                 "short": p.get("shortForecast"),
                 "snow_in": round((p.get("snowfallAmount") or {}).get("value", 0) / 25.4, 1)
                 if (p.get("snowfallAmount") or {}).get("value") is not None
