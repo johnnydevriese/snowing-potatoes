@@ -13,6 +13,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Optional
+from zoneinfo import ZoneInfo
 
 import requests
 
@@ -164,12 +165,23 @@ def fetch_snotel_station(triplet: str, begin: str, end: str) -> dict[str, list]:
     return series
 
 
+# AWDB hourly stamps are station-local wall time (verified: fresh stamps lag
+# UTC wall-clock by ~7h in December = MST, not UTC). America/Denver tracks
+# MST/MDT; even if AWDB stays on standard time year-round, the summer error
+# is 1h — immaterial to 24/48h windows.
+AWDB_TZ = ZoneInfo("America/Denver")
+
+
+def parse_awdb_ts(s: str) -> datetime:
+    return datetime.strptime(s, "%Y-%m-%d %H:%M").replace(tzinfo=AWDB_TZ)
+
+
 def value_at_or_before(series: list, target: datetime) -> Optional[float]:
     """Latest value at or before target (series sorted ascending)."""
     best = None
     for pt in series:
         try:
-            ts = datetime.strptime(pt["t"], "%Y-%m-%d %H:%M").replace(tzinfo=timezone.utc)
+            ts = parse_awdb_ts(pt["t"])
         except (ValueError, TypeError, KeyError):
             continue
         if ts <= target:
@@ -177,6 +189,73 @@ def value_at_or_before(series: list, target: datetime) -> Optional[float]:
         else:
             break
     return best
+
+
+# Ultrasonic depth sensors glitch during storms — snow caking the sensor arm
+# reads as phantom feet of snow, then sloughs off (Bogus 978 read 12→23→22→14
+# in 3 hours on 2026-12-04 with SWE flat). Real hourly snowfall essentially
+# never exceeds ~4"/hr in Idaho, so jumps over 6"/hr carry the previous sane
+# reading forward instead of poisoning depth and deltas.
+SPIKE_IN_PER_HR = 6.0
+# SNWD reports integer inches, so sub-inch dithering is noise: accumulation
+# only credits rises of more than 1" from the running trough.
+ACCUM_DEADBAND_IN = 1.0
+
+
+def despike_snwd(series: list) -> list:
+    """Copy of an hourly SNWD series with >6"/hr jumps carried forward."""
+    out = []
+    prev = None
+    for pt in series:
+        v = pt["v"]
+        if prev is not None and v is not None and abs(v - prev) > SPIKE_IN_PER_HR:
+            out.append({"t": pt["t"], "v": prev})
+        else:
+            out.append({"t": pt.get("t"), "v": v})
+            if v is not None:
+                prev = v
+    return out
+
+
+def accumulate(series: list, hours: int, now: datetime) -> Optional[float]:
+    """New snow over the trailing window: sum of trough-to-peak rises that
+    clear the 1" deadband, so settling can't erase storm totals and sensor
+    dither can't invent them. None when the window holds no data."""
+    if not series:
+        return None
+    start = now - timedelta(hours=hours)
+    vals = []
+    for pt in series:
+        try:
+            ts = parse_awdb_ts(pt["t"])
+        except (ValueError, TypeError, KeyError):
+            continue
+        if start <= ts <= now and pt["v"] is not None:
+            vals.append(float(pt["v"]))
+    if not vals:
+        return None
+    total = 0.0
+    trough = peak = vals[0]
+    rising = False
+    for v in vals[1:]:
+        if rising:
+            if v >= peak:
+                total += v - peak
+                peak = v
+            elif peak - v > ACCUM_DEADBAND_IN:
+                rising = False
+                trough = v
+        elif v <= trough:
+            trough = v
+        elif v - trough > ACCUM_DEADBAND_IN:
+            rising = True
+            total += v - trough
+            peak = v
+    total = round(total, 1)
+    # Clamp sensor noise / settling: sub-0.5" changes read as 0.
+    if abs(total) < 0.5:
+        return 0.0
+    return total if total > 0 else 0.0
 
 
 def summarize_station(triplet: str, label: str, begin: str, end: str, now: datetime) -> dict:
@@ -187,7 +266,7 @@ def summarize_station(triplet: str, label: str, begin: str, end: str, now: datet
         out["error"] = str(exc)
         return out
 
-    snwd = s.get("SNWD", [])
+    snwd = despike_snwd(s.get("SNWD", []))
     wteq = s.get("WTEQ", [])
     tobs = s.get("TOBS", [])
     units = s.get("_units", {})
@@ -199,21 +278,8 @@ def summarize_station(triplet: str, label: str, begin: str, end: str, now: datet
     if latest_temp_f is not None and units.get("TOBS") == "degC":
         latest_temp_f = round(latest_temp_f * 9 / 5 + 32, 1)
 
-    def delta(hours: int) -> Optional[float]:
-        if not snwd:
-            return None
-        then = value_at_or_before(snwd, now - timedelta(hours=hours))
-        cur = value_at_or_before(snwd, now)
-        if then is None or cur is None:
-            return None
-        d = round(cur - then, 1)
-        # Clamp sensor noise / settling: sub-0.5" changes read as 0.
-        if abs(d) < 0.5:
-            return 0.0
-        return d if d > 0 else 0.0
-
-    d24 = delta(24)
-    d48 = delta(48)
+    d24 = accumulate(snwd, 24, now)
+    d48 = accumulate(snwd, 48, now)
 
     # New-snow density from SWE change over depth change.
     density = None
@@ -553,11 +619,19 @@ def build_resort(cfg: dict, now: datetime, begin: str, end: str, avy: dict) -> d
     }
 
 
+def hourly_window(now: datetime) -> tuple[str, str]:
+    """AWDB hourly date bounds are local-midnight [begin 00:00, end 00:00]
+    (verified: end=today returns only the midnight record). End must be
+    TOMORROW or the entire current day — including live storms — is cut off."""
+    begin = (now - timedelta(hours=72)).strftime("%Y-%m-%d")
+    end = (now + timedelta(days=1)).strftime("%Y-%m-%d")
+    return begin, end
+
+
 def main() -> int:
     out_path = Path(__file__).resolve().parent.parent / "public" / "data" / "forecast.json"
     now = datetime.now(timezone.utc)
-    begin = (now - timedelta(hours=72)).strftime("%Y-%m-%d")
-    end = now.strftime("%Y-%m-%d")
+    begin, end = hourly_window(now)
 
     avy, avy_err = safe(fetch_avalanche)
     avy = avy or {}
