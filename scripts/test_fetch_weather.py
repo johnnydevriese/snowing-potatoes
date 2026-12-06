@@ -159,6 +159,35 @@ class SweCapTests(unittest.TestCase):
         self.assertEqual(out["snow_24h_in"], 2.0)
 
 
+class CarryForwardTests(unittest.TestCase):
+    PREV = {"triplet": "978:ID:SNTL", "label": "Bogus Basin", "error": None,
+            "depth_in": 14, "swe_in": 3.1, "temp_f": 29.3,
+            "snow_24h_in": 4.0, "snow_48h_in": 4.0,
+            "density_pct": 10.0, "slr": 10.0, "history": {"avg_10y_in": 15.1}}
+
+    def test_failed_station_carries_last_good(self):
+        cur = {"triplet": "978:ID:SNTL", "label": "Bogus Basin", "error": "boom"}
+        out = fw.carry_station(cur, dict(self.PREV))
+        self.assertEqual(out["depth_in"], 14)
+        self.assertEqual(out["snow_24h_in"], 4.0)
+        self.assertTrue(out["stale"])
+        self.assertEqual(out["error"], "boom")
+
+    def test_no_prev_stays_null(self):
+        cur = {"triplet": "978:ID:SNTL", "label": "Bogus Basin", "error": "boom"}
+        self.assertEqual(fw.carry_station(cur, None), cur)
+
+    def test_prev_without_values_stays_null(self):
+        cur = {"triplet": "978:ID:SNTL", "label": "Bogus Basin", "error": "boom"}
+        prev = {"triplet": "978:ID:SNTL", "error": "older boom", "depth_in": None}
+        self.assertEqual(fw.carry_station(cur, prev), cur)
+
+    def test_healthy_station_untouched(self):
+        cur = dict(self.PREV)
+        self.assertEqual(fw.carry_station(cur, dict(self.PREV)), cur)
+        self.assertNotIn("stale", fw.carry_station(cur, dict(self.PREV)))
+
+
 class StormSummaryTests(unittest.TestCase):
     """End-to-end on the 2026-12-04 Bogus shape: spike + real storm."""
 

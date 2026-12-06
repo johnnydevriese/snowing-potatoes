@@ -2,7 +2,8 @@
 """Snowing Potatoes ETL pipeline: SNOTEL + NWS + Open-Meteo HRRR + AFD + SNFAC -> forecast.json.
 
 A single flaky sensor or API must never break the build: every fetch is wrapped
-in retry/timeout handling and degrades to nulls with an error note.
+in retry/timeout handling. Failed SNOTEL stations carry forward their last good
+values (marked stale) instead of blanking the dashboard with nulls.
 """
 
 from __future__ import annotations
@@ -582,8 +583,25 @@ def rain_snow_flag(base_ft: int, hours: list[dict]) -> dict:
     }
 
 
-def build_resort(cfg: dict, now: datetime, begin: str, end: str, avy: dict) -> dict:
+def carry_station(cur: dict, prev: Optional[dict]) -> dict:
+    """On fetch failure, reuse the previous run's values (marked stale) when
+    it has any — a USDA outage then freezes the last good readings instead of
+    blanking every gauge. The error note is kept so the UI stays honest."""
+    if not cur.get("error") or not prev or prev.get("depth_in") is None:
+        return cur
+    carried = dict(cur)
+    for k in ("depth_in", "swe_in", "temp_f", "snow_24h_in", "snow_48h_in",
+              "density_pct", "slr", "history"):
+        carried[k] = prev.get(k)
+    carried["stale"] = True
+    return carried
+
+
+def build_resort(cfg: dict, now: datetime, begin: str, end: str, avy: dict,
+                 prev_resort: Optional[dict] = None) -> dict:
     snotel = [summarize_station(s["triplet"], s["label"], begin, end, now) for s in cfg["snotel"]]
+    prev_by_trip = {s["triplet"]: s for s in (prev_resort or {}).get("snotel", [])}
+    snotel = [carry_station(s, prev_by_trip.get(s["triplet"])) for s in snotel]
 
     # Primary station = first listed; corridor card aggregates depth/temp from it.
     primary = snotel[0] if snotel else {}
@@ -658,7 +676,15 @@ def main() -> int:
     afd_boi, boi_err = safe(fetch_afd, "BOI")
     afd_pih, pih_err = safe(fetch_afd, "PIH")
 
-    resorts = [build_resort(cfg, now, begin, end, avy) for cfg in RESORTS]
+    prev_by_id: dict[str, dict] = {}
+    if out_path.exists():
+        try:
+            prev_payload = json.loads(out_path.read_text(encoding="utf-8"))
+            prev_by_id = {r["id"]: r for r in prev_payload.get("resorts", [])}
+        except Exception:  # noqa: BLE001 - corrupt/missing file: no carry-forward
+            prev_by_id = {}
+    resorts = [build_resort(cfg, now, begin, end, avy, prev_by_id.get(cfg["id"]))
+               for cfg in RESORTS]
 
     payload = {
         "generated_at_utc": now.isoformat(),

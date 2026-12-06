@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-05T23:12:43.166171+00:00",
+  "generated_at_utc": "2026-12-06T03:52:00.398383+00:00",
   "resorts": [
     {
       "id": "bogus",
@@ -12,20 +12,54 @@
         {
           "triplet": "978:ID:SNTL",
           "label": "Bogus Basin (6,340 ft)",
-          "error": "GET https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data failed after 3 tries: HTTPSConnectionPool(host='wcc.sc.egov.usda.gov', port=443): Read timed out. (read timeout=25)"
+          "error": "SNOTEL feed unreachable during refresh; last good reading 2026-12-05 17:09 UTC",
+          "depth_in": 14,
+          "swe_in": 3.1,
+          "temp_f": 24.4,
+          "snow_24h_in": 2.0,
+          "snow_48h_in": 4.0,
+          "density_pct": 10.0,
+          "slr": 10.0,
+          "history": {
+            "y1_in": 5.0,
+            "avg_5y_in": 14.4,
+            "avg_10y_in": 14.6,
+            "best": {
+              "in": 55.0,
+              "year": 2001
+            }
+          },
+          "stale": true
         },
         {
           "triplet": "637:ID:SNTL",
           "label": "Mores Creek Summit (6,100 ft)",
-          "error": "GET https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data failed after 3 tries: HTTPSConnectionPool(host='wcc.sc.egov.usda.gov', port=443): Read timed out. (read timeout=25)"
+          "error": "SNOTEL feed unreachable during refresh; last good reading 2026-12-05 17:09 UTC",
+          "depth_in": 9,
+          "swe_in": 2.6,
+          "temp_f": 28.6,
+          "snow_24h_in": 0.0,
+          "snow_48h_in": 2.0,
+          "density_pct": null,
+          "slr": null,
+          "history": {
+            "y1_in": 8.0,
+            "avg_5y_in": 19.0,
+            "avg_10y_in": 18.4,
+            "best": {
+              "in": 55.0,
+              "year": 2001
+            }
+          },
+          "stale": true
         }
       ],
       "current": {
-        "temp_f": null,
-        "depth_in": null,
-        "snow_24h_in": null,
-        "snow_48h_in": null,
-        "density_pct": null
+        "temp_f": 24.4,
+        "depth_in": 14,
+        "snow_24h_in": 2.0,
+        "snow_48h_in": 4.0,
+        "density_pct": 10.0
       },
       "nws": {
         "office": "BOI",
@@ -934,14 +968,31 @@
         {
           "triplet": "769:ID:SNTL",
           "label": "Soldier R.S. (5,740 ft)",
-          "error": "GET https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data failed after 3 tries: 504 Server Error: Gateway Time-out for url: https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=769%3AID%3ASNTL&elements=SNWD%2CWTEQ%2CTOBS%2CPREC&duration=HOURLY&beginDate=2026-12-02&endDate=2026-12-06"
+          "error": "SNOTEL feed unreachable during refresh; last good reading 2026-12-05 17:09 UTC",
+          "depth_in": 0,
+          "swe_in": 0.0,
+          "temp_f": 32.5,
+          "snow_24h_in": 0.0,
+          "snow_48h_in": 0.0,
+          "density_pct": null,
+          "slr": null,
+          "history": {
+            "y1_in": 1.0,
+            "avg_5y_in": 5.8,
+            "avg_10y_in": 6.6,
+            "best": {
+              "in": 27.0,
+              "year": 2001
+            }
+          },
+          "stale": true
         }
       ],
       "current": {
-        "temp_f": null,
-        "depth_in": null,
-        "snow_24h_in": null,
-        "snow_48h_in": null,
+        "temp_f": 32.5,
+        "depth_in": 0,
+        "snow_24h_in": 0.0,
+        "snow_48h_in": 0.0,
         "density_pct": null
       },
       "nws": {
@@ -1858,14 +1909,31 @@
         {
           "triplet": "370:ID:SNTL",
           "label": "Brundage Reservoir (6,280 ft)",
-          "error": "GET https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data failed after 3 tries: 504 Server Error: Gateway Time-out for url: https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=370%3AID%3ASNTL&elements=SNWD%2CWTEQ%2CTOBS%2CPREC&duration=HOURLY&beginDate=2026-12-02&endDate=2026-12-06"
+          "error": "SNOTEL feed unreachable during refresh; last good reading 2026-12-05 17:09 UTC",
+          "depth_in": 21,
+          "swe_in": 5.1,
+          "temp_f": 24.1,
+          "snow_24h_in": 0.0,
+          "snow_48h_in": 3.0,
+          "density_pct": null,
+          "slr": null,
+          "history": {
+            "y1_in": 16.0,
+            "avg_5y_in": 21.6,
+            "avg_10y_in": 21.1,
+            "best": {
+              "in": 39.0,
+              "year": 2022
+            }
+          },
+          "stale": true
         }
       ],
       "current": {
-        "temp_f": null,
-        "depth_in": null,
-        "snow_24h_in": null,
-        "snow_48h_in": null,
+        "temp_f": 24.1,
+        "depth_in": 21,
+        "snow_24h_in": 0.0,
+        "snow_48h_in": 3.0,
         "density_pct": null
       },
       "nws": {
@@ -2775,14 +2843,31 @@
         {
           "triplet": "855:ID:SNTL",
           "label": "West Branch (5,590 ft)",
-          "error": "GET https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data failed after 3 tries: 504 Server Error: Gateway Time-out for url: https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=855%3AID%3ASNTL&elements=SNWD%2CWTEQ%2CTOBS%2CPREC&duration=HOURLY&beginDate=2026-12-02&endDate=2026-12-06"
+          "error": "SNOTEL feed unreachable during refresh; last good reading 2026-12-05 17:09 UTC",
+          "depth_in": 10,
+          "swe_in": 2.2,
+          "temp_f": 25.3,
+          "snow_24h_in": 0.0,
+          "snow_48h_in": 0.0,
+          "density_pct": null,
+          "slr": null,
+          "history": {
+            "y1_in": 13.0,
+            "avg_5y_in": 15.8,
+            "avg_10y_in": 14.6,
+            "best": {
+              "in": 28.0,
+              "year": 2022
+            }
+          },
+          "stale": true
         }
       ],
       "current": {
-        "temp_f": null,
-        "depth_in": null,
-        "snow_24h_in": null,
-        "snow_48h_in": null,
+        "temp_f": 25.3,
+        "depth_in": 10,
+        "snow_24h_in": 0.0,
+        "snow_48h_in": 0.0,
         "density_pct": null
       },
       "nws": {
@@ -3692,24 +3777,75 @@
         {
           "triplet": "895:ID:SNTL",
           "label": "Chocolate Gulch (6,310 ft)",
-          "error": "GET https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data failed after 3 tries: HTTPSConnectionPool(host='wcc.sc.egov.usda.gov', port=443): Read timed out. (read timeout=25)"
+          "error": "SNOTEL feed unreachable during refresh; last good reading 2026-12-05 17:09 UTC",
+          "depth_in": 10,
+          "swe_in": 2.2,
+          "temp_f": 22.1,
+          "snow_24h_in": 0.0,
+          "snow_48h_in": 2.0,
+          "density_pct": null,
+          "slr": null,
+          "history": {
+            "y1_in": 5.0,
+            "avg_5y_in": 10.2,
+            "avg_10y_in": 10.3,
+            "best": {
+              "in": 27.0,
+              "year": 2022
+            }
+          },
+          "stale": true
         },
         {
           "triplet": "450:ID:SNTL",
           "label": "Dollarhide Summit (8,420 ft)",
-          "error": "GET https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data failed after 3 tries: HTTPSConnectionPool(host='wcc.sc.egov.usda.gov', port=443): Read timed out. (read timeout=25)"
+          "error": "SNOTEL feed unreachable during refresh; last good reading 2026-12-05 17:09 UTC",
+          "depth_in": 29,
+          "swe_in": 6.5,
+          "temp_f": 22.6,
+          "snow_24h_in": 0.0,
+          "snow_48h_in": 5.0,
+          "density_pct": null,
+          "slr": null,
+          "history": {
+            "y1_in": 18.0,
+            "avg_5y_in": 22.8,
+            "avg_10y_in": 20.3,
+            "best": {
+              "in": 48.0,
+              "year": 2012
+            }
+          },
+          "stale": true
         },
         {
           "triplet": "490:ID:SNTL",
           "label": "Galena Summit (8,780 ft)",
-          "error": "GET https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data failed after 3 tries: 504 Server Error: Gateway Time-out for url: https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=490%3AID%3ASNTL&elements=SNWD%2CWTEQ%2CTOBS%2CPREC&duration=HOURLY&beginDate=2026-12-02&endDate=2026-12-06"
+          "error": "SNOTEL feed unreachable during refresh; last good reading 2026-12-05 17:09 UTC",
+          "depth_in": 27,
+          "swe_in": 5.6,
+          "temp_f": 14.7,
+          "snow_24h_in": 0.0,
+          "snow_48h_in": 2.0,
+          "density_pct": null,
+          "slr": null,
+          "history": {
+            "y1_in": 22.0,
+            "avg_5y_in": 21.4,
+            "avg_10y_in": 20.7,
+            "best": {
+              "in": 46.0,
+              "year": 2012
+            }
+          },
+          "stale": true
         }
       ],
       "current": {
-        "temp_f": null,
-        "depth_in": null,
-        "snow_24h_in": null,
-        "snow_48h_in": null,
+        "temp_f": 22.1,
+        "depth_in": 10,
+        "snow_24h_in": 0.0,
+        "snow_48h_in": 2.0,
         "density_pct": null
       },
       "nws": {
