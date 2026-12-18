@@ -769,6 +769,183 @@ function renderIntel(r) {
   el.style.display = avy ? "" : "none";
 }
 
+/* ——— Enhanced Forecast Panel ——— */
+function renderEnhanced() {
+  const r = activeResort();
+  const enhanced = r.enhanced;
+  const panel = document.getElementById("enhanced-panel");
+  const content = document.getElementById("enhanced-content");
+  
+  if (!enhanced || enhanced.error) {
+    panel.style.display = "none";
+    return;
+  }
+  
+  panel.style.display = "";
+  
+  const ensemble = enhanced.ensemble_48h || {};
+  const precip = enhanced.precip_partition || {};
+  const elevBands = enhanced.elevation_bands;
+  const nowcast = enhanced.nowcast || {};
+  const windLoading = enhanced.wind_loading || {};
+  const snowQuality = enhanced.snow_quality || {};
+  
+  let html = '<div class="enh-grid">';
+  
+  // 1. Ensemble Forecast Card
+  if (ensemble.models) {
+    const confClass = ensemble.confidence || "medium";
+    html += `
+      <div class="enh-card">
+        <h4 class="enh-card-title"><span class="icon">🌐</span> Ensemble Forecast (48h)</h4>
+        <div class="enh-metric">
+          <span class="enh-label">Mean</span>
+          <span class="enh-value">${ensemble.mean_in || "—"}″</span>
+        </div>
+        <div class="enh-metric">
+          <span class="enh-label">Range</span>
+          <span class="enh-value">${ensemble.min_in || "—"}–${ensemble.max_in || "—"}″</span>
+        </div>
+        <div class="enh-metric">
+          <span class="enh-label">Spread</span>
+          <span class="enh-value">${ensemble.spread_in || "—"}″</span>
+        </div>
+        <div class="enh-metric">
+          <span class="enh-label">Confidence</span>
+          <span class="enh-badge ${confClass}">${confClass}</span>
+        </div>
+        <div style="margin-top: 8px; font: 400 10px var(--mono); color: var(--text-faint);">
+          ${ensemble.model_count || 0} models · ${Object.keys(ensemble.models || {}).join(", ")}
+        </div>
+      </div>`;
+  }
+  
+  // 2. Precipitation Phase Card
+  if (precip.total_snow_mm_swe !== undefined || precip.total_rain_mm !== undefined) {
+    const totalSnow = precip.total_snow_mm_swe || 0;
+    const totalRain = precip.total_rain_mm || 0;
+    const total = totalSnow + totalRain;
+    const snowPct = total > 0 ? (totalSnow / total * 100) : 0;
+    const rainPct = total > 0 ? (totalRain / total * 100) : 0;
+    
+    html += `
+      <div class="enh-card">
+        <h4 class="enh-card-title"><span class="icon">❄️</span> Precipitation Phase</h4>
+        <div class="enh-split">
+          <div class="enh-split-snow" style="width: ${snowPct}%"></div>
+          <div class="enh-split-rain" style="width: ${rainPct}%"></div>
+        </div>
+        <div class="enh-metric">
+          <span class="enh-label">Snow</span>
+          <span class="enh-value snow">${snowPct.toFixed(0)}% · ${totalSnow.toFixed(1)}mm SWE</span>
+        </div>
+        <div class="enh-metric">
+          <span class="enh-label">Rain</span>
+          <span class="enh-value rain">${rainPct.toFixed(0)}% · ${totalRain.toFixed(1)}mm</span>
+        </div>
+      </div>`;
+  }
+  
+  // 3. Elevation Bands Card
+  if (elevBands) {
+    html += `
+      <div class="enh-card">
+        <h4 class="enh-card-title"><span class="icon">⛰️</span> Elevation Bands</h4>
+        <div class="enh-elevation">
+          <div class="enh-elev-row">
+            <span class="enh-elev-name">Summit (${elevBands.summit_ft?.toLocaleString()}′)</span>
+            <span class="enh-elev-phase ${elevBands.summit}">${elevBands.summit}</span>
+          </div>
+          <div class="enh-elev-row">
+            <span class="enh-elev-name">Mid (${elevBands.mid_ft?.toLocaleString()}′)</span>
+            <span class="enh-elev-phase ${elevBands.mid}">${elevBands.mid}</span>
+          </div>
+          <div class="enh-elev-row">
+            <span class="enh-elev-name">Base (${elevBands.base_ft?.toLocaleString()}′)</span>
+            <span class="enh-elev-phase ${elevBands.base}">${elevBands.base}</span>
+          </div>
+        </div>
+        <div style="margin-top: 8px; font: 400 10px var(--mono); color: var(--text-faint);">
+          Freeze level: ${elevBands.freeze_ft?.toLocaleString() || "—"}′
+        </div>
+      </div>`;
+  }
+  
+  // 4. Nowcast Card
+  if (nowcast.next_6h_in !== undefined) {
+    const trendClass = nowcast.trend || "stable";
+    html += `
+      <div class="enh-card">
+        <h4 class="enh-card-title"><span class="icon">⏱️</span> Nowcast</h4>
+        <div class="enh-nowcast">
+          <div class="enh-nowcast-label">Next 6 hours</div>
+          <div class="enh-nowcast-value">${nowcast.next_6h_in || 0}″</div>
+          <div class="enh-nowcast-label">Next 12 hours: ${nowcast.next_12h_in || 0}″</div>
+          <div class="enh-trend ${trendClass}">
+            ${trendClass === "snowing" ? "❄️" : trendClass === "melting" ? "🌡️" : "➡️"} ${trendClass}
+          </div>
+        </div>
+        <div style="margin-top: 8px; font: 400 10px var(--mono); color: var(--text-faint); text-align: center;">
+          Obs rate: ${nowcast.observed_rate_in_hr || 0}″/hr · Conf: ${nowcast.confidence || "—"}
+        </div>
+      </div>`;
+  }
+  
+  // 5. Wind Loading Card
+  if (windLoading.risk_level) {
+    const riskClass = windLoading.risk_level === "high" ? "high-wind" : windLoading.risk_level;
+    html += `
+      <div class="enh-card">
+        <h4 class="enh-card-title"><span class="icon">💨</span> Wind Loading</h4>
+        <div class="enh-metric">
+          <span class="enh-label">Risk</span>
+          <span class="enh-badge ${riskClass}">${windLoading.risk_level}</span>
+        </div>
+        <div class="enh-metric">
+          <span class="enh-label">Wind</span>
+          <span class="enh-value">${windLoading.wind_mph || 0} mph</span>
+        </div>
+        <div class="enh-metric">
+          <span class="enh-label">Gusts</span>
+          <span class="enh-value">${windLoading.gust_mph || 0} mph</span>
+        </div>
+        <div style="margin-top: 8px; font: 400 10px var(--mono); color: var(--text-muted);">
+          ${windLoading.advisory || ""}
+        </div>
+        ${windLoading.factors && windLoading.factors.length ? `
+          <div style="margin-top: 6px; font: 400 9px var(--mono); color: var(--text-faint);">
+            ${windLoading.factors.join(" · ")}
+          </div>` : ""}
+      </div>`;
+  }
+  
+  // 6. Snow Quality Card
+  if (snowQuality.quality) {
+    html += `
+      <div class="enh-card">
+        <h4 class="enh-card-title"><span class="icon">🏂</span> Snow Quality</h4>
+        <div class="enh-metric">
+          <span class="enh-label">Condition</span>
+          <span class="enh-badge ${snowQuality.quality}">${snowQuality.icon} ${snowQuality.quality}</span>
+        </div>
+        <div class="enh-metric">
+          <span class="enh-label">Density</span>
+          <span class="enh-value">${snowQuality.density_pct || "—"}%</span>
+        </div>
+        <div class="enh-metric">
+          <span class="enh-label">Temp</span>
+          <span class="enh-value">${snowQuality.temp_f || "—"}°F</span>
+        </div>
+        <div style="margin-top: 8px; font: 400 10px var(--mono); color: var(--text-muted);">
+          ${snowQuality.description || ""}
+        </div>
+      </div>`;
+  }
+  
+  html += '</div>';
+  content.innerHTML = html;
+}
+
 function renderUpdated() {
   const [ago, mins] = relTime(DATA.generated_at_utc);
   const dt = new Date(DATA.generated_at_utc);
@@ -826,6 +1003,7 @@ function renderSnotel() {
       currentSelection = row.dataset.mtn;
       renderDashboard(true);
       renderSnotel();
+      renderEnhanced();
     });
   });
 }
@@ -909,13 +1087,13 @@ function renderTabs() {
 
 function renderAll() {
   renderUpdated(); renderDashboard(true); renderSnotel();
-  renderToggles(); renderChart(); renderTabs();
+  renderToggles(); renderChart(); renderTabs(); renderEnhanced();
 }
 
 document.querySelectorAll(".gear-btn").forEach((b) => {
   b.addEventListener("click", () => {
     currentSelection = b.dataset.mtn;
-    if (DATA) { renderDashboard(true); renderSnotel(); }
+    if (DATA) { renderDashboard(true); renderSnotel(); renderEnhanced(); }
   });
 });
 // Storm-scope pins lock the cluster to a resort.
@@ -924,6 +1102,7 @@ window.selectResortFromRadar = (id) => {
   currentSelection = id;
   renderDashboard(true);
   renderSnotel();
+  renderEnhanced();
 };
 initHintsToggle();
 

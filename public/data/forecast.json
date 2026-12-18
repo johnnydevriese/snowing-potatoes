@@ -1,5 +1,5 @@
 {
-  "generated_at_utc": "2026-12-18T21:07:16.200310+00:00",
+  "generated_at_utc": "2026-12-18T21:12:36.201429+00:00",
   "resorts": [
     {
       "id": "bogus",
@@ -953,7 +953,116 @@
         "level": "mixed",
         "detail": "Freezing level above 6,450 ft for 4/6 precip hours \u2014 mixed rain/snow risk."
       },
-      "avalanche": {}
+      "avalanche": {},
+      "enhanced": {
+        "resort_id": "bogus",
+        "resort_name": "Bogus Basin",
+        "ensemble_48h": {
+          "models": {
+            "ncep_hrrr_conus": 1.8,
+            "ncep_nam_conus": 0.0,
+            "gfs_seamless": 1.8,
+            "ecmwf_ifs025": 0.8
+          },
+          "mean_in": 1.1,
+          "min_in": 0.0,
+          "max_in": 1.8,
+          "spread_in": 1.8,
+          "confidence": "high",
+          "model_count": 4
+        },
+        "precip_partition": {
+          "total_snow_mm_swe": 6.9,
+          "total_rain_mm": 1.7,
+          "hourly": [
+            {
+              "time": "2026-12-18T08:00",
+              "temp_c": -1.7,
+              "wet_bulb_c": -3.0,
+              "phase": "snow",
+              "snow_mm": 1.1,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T09:00",
+              "temp_c": -1.3,
+              "wet_bulb_c": -2.6,
+              "phase": "snow",
+              "snow_mm": 1.1,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T03:00",
+              "temp_c": 0.8,
+              "wet_bulb_c": -0.5,
+              "phase": "mixed",
+              "snow_mm": 1.38,
+              "rain_mm": 0.42
+            },
+            {
+              "time": "2026-12-19T04:00",
+              "temp_c": 0.8,
+              "wet_bulb_c": -0.5,
+              "phase": "mixed",
+              "snow_mm": 1.91,
+              "rain_mm": 0.59
+            },
+            {
+              "time": "2026-12-19T05:00",
+              "temp_c": 1.0,
+              "wet_bulb_c": -0.3,
+              "phase": "mixed",
+              "snow_mm": 0.94,
+              "rain_mm": 0.46
+            },
+            {
+              "time": "2026-12-19T06:00",
+              "temp_c": 0.9,
+              "wet_bulb_c": -0.4,
+              "phase": "mixed",
+              "snow_mm": 0.5,
+              "rain_mm": 0.2
+            }
+          ]
+        },
+        "elevation_bands": {
+          "base": "rain",
+          "mid": "rain",
+          "summit": "rain",
+          "freeze_ft": 4396,
+          "base_ft": 6150,
+          "mid_ft": 6866.0,
+          "summit_ft": 7582
+        },
+        "nowcast": {
+          "next_6h_in": 0,
+          "next_12h_in": 0.2,
+          "observed_rate_in_hr": 0.0,
+          "model_rate_6h_in_hr": 0.0,
+          "trend": "stable",
+          "confidence": "high"
+        },
+        "wind_loading": {
+          "risk_level": "low",
+          "advisory": "No significant wind loading",
+          "factors": [
+            "E wind: lee slopes face W"
+          ],
+          "wind_mph": 8.5,
+          "gust_mph": 16.1,
+          "wind_dir_deg": 252
+        },
+        "snow_quality": {
+          "quality": "wet",
+          "description": "Wet snow \u2014 slower skiing, possible avalanche risk",
+          "icon": " \ud83c\udf27\ufe0f",
+          "density_pct": 25.0,
+          "temp_f": 34.5
+        },
+        "base_elevation_ft": 6150,
+        "mid_elevation_ft": 6866,
+        "summit_elevation_ft": 7582
+      }
     },
     {
       "id": "soldier",
@@ -969,7 +1078,7 @@
           "error": null,
           "depth_in": 0,
           "swe_in": 0.1,
-          "temp_f": 34.5,
+          "temp_f": 37.4,
           "snow_24h_in": 0.0,
           "snow_48h_in": 0.0,
           "density_pct": null,
@@ -986,7 +1095,7 @@
         }
       ],
       "current": {
-        "temp_f": 34.5,
+        "temp_f": 37.4,
         "depth_in": 0,
         "snow_24h_in": 0.0,
         "snow_48h_in": 0.0,
@@ -1893,6 +2002,147 @@
           "travel_advice": "Watch for signs of unstable snow such as recent avalanches, cracking in the snow, and audible collapsing. Avoid traveling on or under similar slopes.",
           "link": "https://www.sawtoothavalanche.com/forecasts/avalanche/soldier-&-wood-river-valley-mtns"
         }
+      },
+      "enhanced": {
+        "resort_id": "soldier",
+        "resort_name": "Soldier Mountain",
+        "ensemble_48h": {
+          "models": {
+            "ncep_hrrr_conus": 0.1,
+            "ncep_nam_conus": 0.0,
+            "gfs_seamless": 0.1,
+            "ecmwf_ifs025": 0.2
+          },
+          "mean_in": 0.1,
+          "min_in": 0.0,
+          "max_in": 0.2,
+          "spread_in": 0.2,
+          "confidence": "high",
+          "model_count": 4
+        },
+        "precip_partition": {
+          "total_snow_mm_swe": 3.1,
+          "total_rain_mm": 2.2,
+          "hourly": [
+            {
+              "time": "2026-12-18T20:00",
+              "temp_c": -1.7,
+              "wet_bulb_c": -3.0,
+              "phase": "snow",
+              "snow_mm": 0.7,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T21:00",
+              "temp_c": -2.3,
+              "wet_bulb_c": -3.5,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T22:00",
+              "temp_c": -0.9,
+              "wet_bulb_c": -2.2,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T01:00",
+              "temp_c": -1.3,
+              "wet_bulb_c": -2.6,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T03:00",
+              "temp_c": -1.0,
+              "wet_bulb_c": -2.3,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T05:00",
+              "temp_c": 0.8,
+              "wet_bulb_c": -0.5,
+              "phase": "mixed",
+              "snow_mm": 0.31,
+              "rain_mm": 0.09
+            },
+            {
+              "time": "2026-12-19T10:00",
+              "temp_c": 1.1,
+              "wet_bulb_c": -0.2,
+              "phase": "mixed",
+              "snow_mm": 0.25,
+              "rain_mm": 0.15
+            },
+            {
+              "time": "2026-12-19T11:00",
+              "temp_c": 1.7,
+              "wet_bulb_c": 0.3,
+              "phase": "mixed",
+              "snow_mm": 0.13,
+              "rain_mm": 0.27
+            },
+            {
+              "time": "2026-12-19T12:00",
+              "temp_c": 2.1,
+              "wet_bulb_c": 0.7,
+              "phase": "mixed",
+              "snow_mm": 0.15,
+              "rain_mm": 0.95
+            },
+            {
+              "time": "2026-12-19T14:00",
+              "temp_c": 2.5,
+              "wet_bulb_c": 1.1,
+              "phase": "rain",
+              "snow_mm": 0.0,
+              "rain_mm": 0.7
+            }
+          ]
+        },
+        "elevation_bands": {
+          "base": "rain",
+          "mid": "rain",
+          "summit": "rain",
+          "freeze_ft": 3970,
+          "base_ft": 5756,
+          "mid_ft": 6466.5,
+          "summit_ft": 7177
+        },
+        "nowcast": {
+          "next_6h_in": 0,
+          "next_12h_in": 0,
+          "observed_rate_in_hr": 0.0,
+          "model_rate_6h_in_hr": 0.0,
+          "trend": "stable",
+          "confidence": "high"
+        },
+        "wind_loading": {
+          "risk_level": "low",
+          "advisory": "No significant wind loading",
+          "factors": [
+            "W wind: lee slopes face E"
+          ],
+          "wind_mph": 11.2,
+          "gust_mph": 12.7,
+          "wind_dir_deg": 12
+        },
+        "snow_quality": {
+          "quality": "wet",
+          "description": "Wet snow \u2014 slower skiing, possible avalanche risk",
+          "icon": " \ud83c\udf27\ufe0f",
+          "density_pct": 25.0,
+          "temp_f": 37.4
+        },
+        "base_elevation_ft": 5756,
+        "mid_elevation_ft": 6466,
+        "summit_elevation_ft": 7177
       }
     },
     {
@@ -2826,7 +3076,164 @@
         "level": "mixed",
         "detail": "Freezing level above 6,140 ft for 4/25 precip hours \u2014 mixed rain/snow risk."
       },
-      "avalanche": {}
+      "avalanche": {},
+      "enhanced": {
+        "resort_id": "brundage",
+        "resort_name": "Brundage Mountain",
+        "ensemble_48h": {
+          "models": {
+            "ncep_hrrr_conus": 5.1,
+            "ncep_nam_conus": 0.0,
+            "gfs_seamless": 5.1,
+            "ecmwf_ifs025": 3.3
+          },
+          "mean_in": 3.4,
+          "min_in": 0.0,
+          "max_in": 5.1,
+          "spread_in": 5.1,
+          "confidence": "low",
+          "model_count": 4
+        },
+        "precip_partition": {
+          "total_snow_mm_swe": 21.5,
+          "total_rain_mm": 0.5,
+          "hourly": [
+            {
+              "time": "2026-12-18T08:00",
+              "temp_c": -3.2,
+              "wet_bulb_c": -4.4,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T10:00",
+              "temp_c": -2.6,
+              "wet_bulb_c": -3.8,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T16:00",
+              "temp_c": -1.3,
+              "wet_bulb_c": -2.6,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T18:00",
+              "temp_c": -1.2,
+              "wet_bulb_c": -2.5,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T19:00",
+              "temp_c": -1.3,
+              "wet_bulb_c": -2.6,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T21:00",
+              "temp_c": -1.5,
+              "wet_bulb_c": -2.8,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T23:00",
+              "temp_c": -1.3,
+              "wet_bulb_c": -2.6,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T00:00",
+              "temp_c": -1.5,
+              "wet_bulb_c": -2.8,
+              "phase": "snow",
+              "snow_mm": 2.2,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T01:00",
+              "temp_c": -1.5,
+              "wet_bulb_c": -2.8,
+              "phase": "snow",
+              "snow_mm": 0.7,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T03:00",
+              "temp_c": -0.9,
+              "wet_bulb_c": -2.2,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T04:00",
+              "temp_c": -0.9,
+              "wet_bulb_c": -2.2,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T05:00",
+              "temp_c": -0.7,
+              "wet_bulb_c": -2.0,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            }
+          ]
+        },
+        "elevation_bands": {
+          "base": "rain",
+          "mid": "rain",
+          "summit": "rain",
+          "freeze_ft": 3346,
+          "base_ft": 5840,
+          "mid_ft": 6740.0,
+          "summit_ft": 7640
+        },
+        "nowcast": {
+          "next_6h_in": 0,
+          "next_12h_in": 0.1,
+          "observed_rate_in_hr": 0.0,
+          "model_rate_6h_in_hr": 0.0,
+          "trend": "stable",
+          "confidence": "high"
+        },
+        "wind_loading": {
+          "risk_level": "low",
+          "advisory": "No significant wind loading",
+          "factors": [
+            "E wind: lee slopes face W"
+          ],
+          "wind_mph": 6.6,
+          "gust_mph": 12.7,
+          "wind_dir_deg": 116
+        },
+        "snow_quality": {
+          "quality": "settled",
+          "description": "Settled snow \u2014 good coverage",
+          "icon": " \u26f7\ufe0f",
+          "density_pct": 12.0,
+          "temp_f": 28.4
+        },
+        "base_elevation_ft": 5840,
+        "mid_elevation_ft": 6740,
+        "summit_elevation_ft": 7640
+      }
     },
     {
       "id": "tamarack",
@@ -3759,7 +4166,164 @@
         "level": "mixed",
         "detail": "Freezing level above 5,200 ft for 11/24 precip hours \u2014 mixed rain/snow risk."
       },
-      "avalanche": {}
+      "avalanche": {},
+      "enhanced": {
+        "resort_id": "tamarack",
+        "resort_name": "Tamarack Resort",
+        "ensemble_48h": {
+          "models": {
+            "ncep_hrrr_conus": 1.3,
+            "ncep_nam_conus": 0.0,
+            "gfs_seamless": 1.3,
+            "ecmwf_ifs025": 0.3
+          },
+          "mean_in": 0.7,
+          "min_in": 0.0,
+          "max_in": 1.3,
+          "spread_in": 1.3,
+          "confidence": "high",
+          "model_count": 4
+        },
+        "precip_partition": {
+          "total_snow_mm_swe": 31.1,
+          "total_rain_mm": 14.1,
+          "hourly": [
+            {
+              "time": "2026-12-18T07:00",
+              "temp_c": -2.3,
+              "wet_bulb_c": -3.5,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T08:00",
+              "temp_c": -1.3,
+              "wet_bulb_c": -2.6,
+              "phase": "snow",
+              "snow_mm": 0.7,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T10:00",
+              "temp_c": 0.4,
+              "wet_bulb_c": -0.9,
+              "phase": "mixed",
+              "snow_mm": 0.38,
+              "rain_mm": 0.02
+            },
+            {
+              "time": "2026-12-18T21:00",
+              "temp_c": 1.5,
+              "wet_bulb_c": 0.2,
+              "phase": "mixed",
+              "snow_mm": 0.3,
+              "rain_mm": 0.4
+            },
+            {
+              "time": "2026-12-18T22:00",
+              "temp_c": 0.6,
+              "wet_bulb_c": -0.7,
+              "phase": "mixed",
+              "snow_mm": 1.21,
+              "rain_mm": 0.19
+            },
+            {
+              "time": "2026-12-18T23:00",
+              "temp_c": -0.2,
+              "wet_bulb_c": -1.5,
+              "phase": "snow",
+              "snow_mm": 2.5,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T00:00",
+              "temp_c": -0.2,
+              "wet_bulb_c": -1.5,
+              "phase": "snow",
+              "snow_mm": 2.5,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T01:00",
+              "temp_c": -0.9,
+              "wet_bulb_c": -2.2,
+              "phase": "snow",
+              "snow_mm": 4.3,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T02:00",
+              "temp_c": -1.4,
+              "wet_bulb_c": -2.7,
+              "phase": "snow",
+              "snow_mm": 4.0,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T03:00",
+              "temp_c": -1.1,
+              "wet_bulb_c": -2.4,
+              "phase": "snow",
+              "snow_mm": 2.5,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T04:00",
+              "temp_c": -1.1,
+              "wet_bulb_c": -2.4,
+              "phase": "snow",
+              "snow_mm": 2.5,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T05:00",
+              "temp_c": -0.5,
+              "wet_bulb_c": -1.8,
+              "phase": "snow",
+              "snow_mm": 1.4,
+              "rain_mm": 0.0
+            }
+          ]
+        },
+        "elevation_bands": {
+          "base": "rain",
+          "mid": "rain",
+          "summit": "rain",
+          "freeze_ft": 2920,
+          "base_ft": 4900,
+          "mid_ft": 6300.0,
+          "summit_ft": 7700
+        },
+        "nowcast": {
+          "next_6h_in": 0.3,
+          "next_12h_in": 0.7,
+          "observed_rate_in_hr": 0.083,
+          "model_rate_6h_in_hr": 0.0,
+          "trend": "snowing",
+          "confidence": "high"
+        },
+        "wind_loading": {
+          "risk_level": "low",
+          "advisory": "No significant wind loading",
+          "factors": [
+            "E wind: lee slopes face W"
+          ],
+          "wind_mph": 9.5,
+          "gust_mph": 17.9,
+          "wind_dir_deg": 157
+        },
+        "snow_quality": {
+          "quality": "powder",
+          "description": "Dry, cold snow \u2014 excellent for skiing",
+          "icon": " \ud83c\udfc2",
+          "density_pct": 5.0,
+          "temp_f": 28.8
+        },
+        "base_elevation_ft": 4900,
+        "mid_elevation_ft": 6300,
+        "summit_elevation_ft": 7700
+      }
     },
     {
       "id": "sunvalley",
@@ -3795,8 +4359,8 @@
           "label": "Dollarhide Summit (8,420 ft)",
           "error": null,
           "depth_in": 29,
-          "swe_in": 7.4,
-          "temp_f": 25.5,
+          "swe_in": 7.5,
+          "temp_f": 26.8,
           "snow_24h_in": 0.0,
           "snow_48h_in": 0.0,
           "density_pct": null,
@@ -4747,14 +5311,171 @@
           "travel_advice": "Watch for signs of unstable snow such as recent avalanches, cracking in the snow, and audible collapsing. Avoid traveling on or under similar slopes.",
           "link": "https://www.sawtoothavalanche.com/forecasts/avalanche/soldier-&-wood-river-valley-mtns"
         }
+      },
+      "enhanced": {
+        "resort_id": "sunvalley",
+        "resort_name": "Sun Valley (Baldy)",
+        "ensemble_48h": {
+          "models": {
+            "ncep_hrrr_conus": 2.3,
+            "ncep_nam_conus": 0.0,
+            "gfs_seamless": 2.3,
+            "ecmwf_ifs025": 4.8
+          },
+          "mean_in": 2.3,
+          "min_in": 0.0,
+          "max_in": 4.8,
+          "spread_in": 4.8,
+          "confidence": "medium",
+          "model_count": 4
+        },
+        "precip_partition": {
+          "total_snow_mm_swe": 8.7,
+          "total_rain_mm": 0.0,
+          "hourly": [
+            {
+              "time": "2026-12-18T19:00",
+              "temp_c": -3.8,
+              "wet_bulb_c": -5.0,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T20:00",
+              "temp_c": -3.9,
+              "wet_bulb_c": -5.1,
+              "phase": "snow",
+              "snow_mm": 0.7,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T21:00",
+              "temp_c": -4.1,
+              "wet_bulb_c": -5.3,
+              "phase": "snow",
+              "snow_mm": 0.7,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T22:00",
+              "temp_c": -3.9,
+              "wet_bulb_c": -5.1,
+              "phase": "snow",
+              "snow_mm": 1.1,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-18T23:00",
+              "temp_c": -3.8,
+              "wet_bulb_c": -5.0,
+              "phase": "snow",
+              "snow_mm": 0.7,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T01:00",
+              "temp_c": -4.0,
+              "wet_bulb_c": -5.2,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T02:00",
+              "temp_c": -4.0,
+              "wet_bulb_c": -5.2,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T03:00",
+              "temp_c": -3.8,
+              "wet_bulb_c": -5.0,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T05:00",
+              "temp_c": -3.8,
+              "wet_bulb_c": -5.0,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T06:00",
+              "temp_c": -3.9,
+              "wet_bulb_c": -5.1,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T07:00",
+              "temp_c": -3.7,
+              "wet_bulb_c": -4.9,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            },
+            {
+              "time": "2026-12-19T08:00",
+              "temp_c": -3.8,
+              "wet_bulb_c": -5.0,
+              "phase": "snow",
+              "snow_mm": 0.4,
+              "rain_mm": 0.0
+            }
+          ]
+        },
+        "elevation_bands": {
+          "base": "rain",
+          "mid": "rain",
+          "summit": "rain",
+          "freeze_ft": 4462,
+          "base_ft": 5750,
+          "mid_ft": 7450.0,
+          "summit_ft": 9150
+        },
+        "nowcast": {
+          "next_6h_in": 0,
+          "next_12h_in": 0,
+          "observed_rate_in_hr": 0.0,
+          "model_rate_6h_in_hr": 0.0,
+          "trend": "stable",
+          "confidence": "high"
+        },
+        "wind_loading": {
+          "risk_level": "low",
+          "advisory": "No significant wind loading",
+          "factors": [
+            "W wind: lee slopes face E"
+          ],
+          "wind_mph": 9.8,
+          "gust_mph": 15.0,
+          "wind_dir_deg": 279
+        },
+        "snow_quality": {
+          "quality": "settled",
+          "description": "Settled snow \u2014 good coverage",
+          "icon": " \u26f7\ufe0f",
+          "density_pct": 12.0,
+          "temp_f": 31.1
+        },
+        "base_elevation_ft": 5750,
+        "mid_elevation_ft": 7450,
+        "summit_elevation_ft": 9150
       }
     }
   ],
   "afds": {
     "BOI": {
       "office": "BOI",
-      "issued": "2026-12-18T20:54:00+00:00",
-      "text": "\n000\nFXUS65 KBOI 182054\nAFDBOI\n\nArea Forecast Discussion\nNational Weather Service Boise ID\n154 PM MST Fri Dec 18 2026\n\n.UPDATE...Updated aviation discussion.\n\n&&\n\n.KEY MESSAGES...\n- Intermittent snowfall the central ID mountains and northeast\n  OR mountains today through Sunday with moderate accumulations\n  above 7000 feet.\n\n- Drying and warming in southern areas Saturday and Sunday with\n  record high temps possible Sunday.\n\n- Strong cold front late Sunday through early Monday with\n  widespread rain and snow changing to all snow, and strong \n  impactful winds. \n\n- Cool and unsettled next week with snow levels near valley\n  floors.\n\n&&\n\n.SHORT TERM /Through Sunday Night/...\nIssued 308 AM MST FRI DEC 18 2026\nMoisture associated with an atmospheric river along the \nnorthwest coast is beginning to push inland early this morning, \nbringing increasing cloud cover and light showers today, \nprimarily from the Snake River Plain northward. Lower elevations\nshould remain mostly dry or see only brief light showers south \nof the Plain. The atmospheric river will continue streaming into\nthe Pacific Northwest through Saturday, focusing intermittent \nprecipitation over the west central Idaho mountains and \nnortheast Oregon mountains. Snow levels will start near valley \nfloors this morning before steadily climbing under strengthening\nwarm advection, reaching 6500 to 7000 feet by Saturday. Above \n7000 feet, total snow accumulations of 6 to 12 inches are \nexpected north of McCall through the weekend, with rain falling \nacross lower mountain elevations and valleys.\n\nAs the upper-level low approaches the Washington coast on \nSaturday, a tightening pressure gradient across the area will \ncause winds to increase significantly during the day. By Sunday,\nthe warm sector of the system lifts directly overhead as peak \n700 mb winds of 70 kt from the southwest overspread much of \nsoutheast Oregon and southwest Idaho. As a result, strong \nsouthwest winds are expected to gust up to 60 mph south and west\nof the Snake River Plain, with south to southeast gusts of 20 \nto 40 mph elsewhere. Downslope compressional warming paired with\nthese gusty winds will push afternoon temperatures towardand \npotentially pastdaily record highs across much of southwest \nIdaho and southeast Oregon. \n\nA sharp frontal passage is expected Sunday evening through\nMonday morning, bringing the potential for damaging wind gusts.\nThe exact timing differs slightly in available guidance.\nDownsloping along with very warm southwesterly winds will\nsignificantly limit precipitation in the valley until the\nfrontal passage. Warm surface temperatures and snow levels\naround 5500 to 6500 feet ahead of the front will keep\nprecipitation as rain across the Snake River Plain initially.\nHowever, sharp cold air advection in the wake of the front will\ndrive snow levels rapidly to valley floors, transitioning\nlingering precipitation to a rain/snow mix or snow by early\nMonday morning. Frontal snow accumulations are expected to range\nfrom a trace in the Snake River Plain to around an inch across\nmuch of southwest Idaho and southeast Oregon, with 2 to 6 inches\nin the Central Idaho Mountains and locally higher amounts along\nthe ridgelines. A High Wind Watch has been issued for Sunday\nafternoon into the evening to account for the strong pre-frontal\nwinds and gusts accompanying the front. Winter weather headlines\nare not anticipated at this time, as the front will be moving\nquickly, keeping significant snow accumulations confined to the\nhigher elevations.\n\n&&\n\n.LONG TERM /Monday through Friday/...\nIssued 308 AM MST FRI DEC 18 2026\nIn the wake of the cold front, cold air aloft will support \nscattered snow showers from Monday afternoon into early Tuesday,\nwith precipitation chances of 15 to 30 percent in the Snake \nRiver Plain and 40 to 70 percent in the higher terrain. \nAdditional accumulations of a trace in the valley to 2 to 4 \ninches in the mountains are anticipated, which could create \nlocalized slick spots over mountain passes. Breezy west to \nnorthwest winds gusting 25 to 35 mph will linger into Monday \nbefore easing. Temperatures will sit near normal on Monday \nbefore falling to 5 to 10 degrees below normal Tuesday and \nWednesday as upper-level ridging builds in, bringing drier \nweather and the potential for patchy valley fog or light \ninversions. Another system approaches the West Coast beginning \nChristmas Eve; however, guidance remains split on the position \nof the upper-level jet stream, the amount of moisture moving \ninland, and how effectively cold air remains entrenched across \nthe region. Even within each ensemble system, vast differences \nexist in precipitation amounts and temperatures for the holiday \nweekend, leading to low confidence in the forecast. Those with \nlate-week travel plans should continue to monitor updates.\n\n&&\n\n.AVIATION /18Z Friday through Saturday/...\nIssued 153 PM MST FRI DEC 18 2026\nLight snow showers continuing across northeast OR and w-central\nID bringing MVFR/IFR conditions near KBKE and KMYL, and \nobscuring terrain. Generally VFR elsewhere with \nisolated/scattered showers this afternoon/evening, with low \nVFR/MVFR ceilings possible in precip. Surface winds: variable \nless than 10 kt. Winds aloft at 10kft MSL: W 25-35 kt.\n\nKBOI...VFR with scattered rain showers this afternoon/evening.\nLow VFR/MVFR ceilings possible in the evening. Light \nSE/variable surface winds 5-10 kt.\n\nWeekend Outlook...Periods of snow and IFR/LIFR over e-central \nOregon and w-central Idaho mtns, obscuring terrain. Low chance \nof light rain showers and MVFR ceilings in the lower Treasure \nSaturday. Otherwise VFR conditions under mid-level ceilings \nthrough Sunday morning. Gusty SE/SW surface winds developing \nSaturday afternoon, becoming strong on Sunday with gusts 25-35 \nkt in Snake Plain and 40-55 kt across SE Oregon and south of \nthe Snake River. Conditions deteriorating to IFR from the west \nSunday evening as a strong cold front moves through the area. \nWidespread RA/SN will change to SN in all areas Sunday night. \nAll mountains becoming obscured. \n\n&&\n\n.BOI WATCHES/WARNINGS/ADVISORIES...\nID...High Wind Warning from 11 AM to 8 PM MST Sunday for IDZ015-029.\nOR...High Wind Warning from 11 AM MST /10 AM PST/ to 8 PM MST /7 PM \n     PST/ Sunday for ORZ061-063.\n&&\n\n$$\n\nwww.weather.gov/Boise\n\nInteract with us via social media:\nwww.facebook.com/NWSBoise\nwww.x.com/NWSBoise\n\nAVIATION.....JY\nSHORT TERM...JDS\nLONG TERM....JDS\n"
+      "issued": "2026-12-18T21:05:00+00:00",
+      "text": "\n000\nFXUS65 KBOI 182105\nAFDBOI\n\nArea Forecast Discussion\nNational Weather Service Boise ID\n205 PM MST Fri Dec 18 2026\n\n.KEY MESSAGES...\n- Intermittent snowfall in the central ID and northeast OR\n  mountains today through Sunday with moderate accumulations \n  above 7000 feet.\n\n- Drying and warming in southern areas Saturday and Sunday with\n  record high temps possible Sunday.\n\n- Strong cold front late Sunday through early Monday with\n  widespread rain and snow changing to all snow, and strong \n  impactful winds. \n\n- High Wind Warning in effect Sunday for Malheur and Harney\n  Counties in OR and Owyhee County in ID. \n\n- Cool and unsettled next week with snow levels remaining near \n  valley floors.\n\n&&\n\n.SHORT TERM /Through Sunday Night/...\nAn atmospheric river continues to stream moisture into the Pacific \nNW today and will continue through Sunday as a trough begins to dig \nsouth out of the Gulf of Alaska. Intermittent rain and snow expected \ngenerally north of a line from Burns OR to Boise ID, with rain and \nsnow over the mountains through Sunday morning. Snow levels will be \naround 3000-4000 feet today and rise to 6500-7500 feet by Saturday. \nTotal snow accumulations of 6 to 12 inches expected above 7500 feet \nwith 1 to 1.5 inch of liquid equivalent over the West Central ID \nmountains and Boise Mountains. Lesser amounts expected on the \nmountains of the periphery of the Snake Basin, south of Idaho City. \nPrecipitation accumulation of less than 0.05 inch expected from the \nSnake Basin to areas south. As the trough digs south out of the Gulf \nof Alaska, strong southerly flow develops on Saturday into Sunday, \nwith temperatures warming significantly. Temperatures will rise to \nnear record highs on Sunday as the warm sector of the system moves \noverhead. A PNS has been issued with the record high details. The \nforecast for Boise is 61F on Sunday with the old record of 57 set in \n1964. A High Wind Warning has been issued for strong winds on \nSunday afternoon with this frontal passage across southern \nMalheur and Harney Counties in OR and Owyhee County in southwest\nID. The trough will swing into Northern CA late Sunday night \ninto Monday morning and bring the cold front through the area. \nSnow levels fall to the valley floors by Monday morning, with \nsnow showers area wide. Light snow accumulations are possible, \nbut warm ground from warm temperatures on Sunday in the lower \nelevations, will likely keep snow from accumulating initially.\n\n&&\n\n.LONG TERM /Monday through Friday/...\nScattered snow showers will continue Monday into early Tuesday,\nwith precipitation chances of 15 to 30 percent in the valleys \nand 40 to 70 percent in the higher terrain. Valleys will see no \nmore than 0.5 inches of snow accumulations, while mountain areas\nare expected to see around 2 to 4 inches by late Monday. Breezy\nwest to northwest winds gusting 25 to 35 mph will continue \nthrough most of Monday before lowering in the evening. \nTemperatures will hover near normal on Monday, before a ridge of\nhigh pressure builds into the northwest region and keeps our \narea under a very strong northwesterly flow. This pattern will \ntrend temperatures down to 5 to 10 degrees below normal Tuesday \nthrough Wednesday, with generally drier conditions and the \npotential for patchy valley fog or light inversions. Come late \nWednesday, there is potential for a swath of moisture steering \ninto the area from the northwest coast, bringing around a 20-30%\nchance of snow showers mainly over the mountains of eastern OR \nand west-central ID. A Pacific low pressure system will approach\nthe northwest on Christmas Eve, bringing a westerly zonal flow \nand plumes of moisture over the area through Christmas Day. \nConsiderable guidance uncertainty remains over the exact timing \nand magnitude of the Pacific moisture steering into the area. \nSnow levels are expected to remain near or on valley floors \nthrough the end of the week. For now, valleys will see a 30-40% \nof snow showers, with little to no accumulations, and mountains \n50-60% with around 3 to 5 inches of accumulated snow by early \nChristmas Day. \n\n&&\n\n.AVIATION /18Z Friday through Saturday/...\nIssued 153 PM MST FRI DEC 18 2026\nLight snow showers continuing across northeast OR and w-central\nID bringing MVFR/IFR conditions near KBKE and KMYL, and \nobscuring terrain. Generally VFR elsewhere with \nisolated/scattered showers this afternoon/evening, with low \nVFR/MVFR ceilings possible in precip. Surface winds: variable \nless than 10 kt. Winds aloft at 10kft MSL: W 25-35 kt.\n\nKBOI...VFR with scattered rain showers this afternoon/evening.\nLow VFR/MVFR ceilings possible in the evening. Light \nSE/variable surface winds 5-10 kt.\n\nWeekend Outlook...Periods of snow and IFR/LIFR over e-central \nOregon and w-central Idaho mtns, obscuring terrain. Low chance \nof light rain showers and MVFR ceilings in the lower Treasure \nSaturday. Otherwise VFR conditions under mid-level ceilings \nthrough Sunday morning. Gusty SE/SW surface winds developing \nSaturday afternoon, becoming strong on Sunday with gusts 25-35 \nkt in Snake Plain and 40-55 kt across SE Oregon and south of \nthe Snake River. Conditions deteriorating to IFR from the west \nSunday evening as a strong cold front moves through the area. \nWidespread RA/SN will change to SN in all areas Sunday night. \nAll mountains becoming obscured.\n\n&&\n\n.BOI WATCHES/WARNINGS/ADVISORIES...\nID...High Wind Warning from 11 AM to 8 PM MST Sunday for IDZ015-029.\nOR...High Wind Warning from 11 AM MST /10 AM PST/ to 8 PM MST /7 PM \n     PST/ Sunday for ORZ061-063.\n&&\n\n$$\n\nwww.weather.gov/Boise\n\nInteract with us via social media:\nwww.facebook.com/NWSBoise\nwww.x.com/NWSBoise\n\nSHORT TERM...KA\nLONG TERM....JY\nAVIATION.....JY\n"
     },
     "PIH": {
       "office": "PIH",

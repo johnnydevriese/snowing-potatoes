@@ -141,6 +141,54 @@ body { margin: 0; background: var(--bg-oled); color: var(--text-primary); font: 
 .wind-dot { transition: transform 1.6s cubic-bezier(0.22, 1.16, 0.36, 1); }
 #wind-vector-line { transition: all 1.6s cubic-bezier(0.22, 1.16, 0.36, 1); }
 
+/* ——— Enhanced Forecast Panel ——— */
+.enh-grid { display: grid; grid-template-columns: 1fr; gap: 16px; }
+@media (min-width: 768px) { .enh-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (min-width: 1200px) { .enh-grid { grid-template-columns: repeat(3, 1fr); } }
+.enh-card { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 16px; }
+.enh-card-title { font: 600 10px var(--sans); letter-spacing: 1.5px; text-transform: uppercase; color: var(--text-faint); margin: 0 0 12px; display: flex; align-items: center; gap: 6px; }
+.enh-card-title .icon { font-size: 14px; }
+.enh-metric { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.enh-metric:last-child { border-bottom: none; }
+.enh-label { font: 400 11px var(--mono); color: var(--text-muted); }
+.enh-value { font: 600 13px var(--mono); color: #e4e4e7; }
+.enh-value.high { color: #4cd964; }
+.enh-value.medium { color: #e8c547; }
+.enh-value.low { color: #ff4518; }
+.enh-value.snow { color: #5ce1e6; }
+.enh-value.rain { color: #ff6a45; }
+.enh-value.mixed { color: #e8c547; }
+.enh-badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 999px; font: 600 9px var(--sans); letter-spacing: 0.8px; text-transform: uppercase; }
+.enh-badge.high { background: rgba(76, 217, 100, 0.15); color: #4cd964; border: 1px solid rgba(76, 217, 100, 0.3); }
+.enh-badge.medium { background: rgba(232, 197, 71, 0.15); color: #e8c547; border: 1px solid rgba(232, 197, 71, 0.3); }
+.enh-badge.low { background: rgba(255, 69, 24, 0.15); color: #ff4518; border: 1px solid rgba(255, 69, 24, 0.3); }
+.enh-badge.powder { background: rgba(92, 225, 230, 0.15); color: #5ce1e6; border: 1px solid rgba(92, 225, 230, 0.3); }
+.enh-badge.settled { background: rgba(126, 249, 212, 0.15); color: #7ef9d4; border: 1px solid rgba(126, 249, 212, 0.3); }
+.enh-badge.wet { background: rgba(232, 197, 71, 0.15); color: #e8c547; border: 1px solid rgba(232, 197, 71, 0.3); }
+.enh-badge.slush { background: rgba(255, 106, 69, 0.15); color: #ff6a45; border: 1px solid rgba(255, 106, 69, 0.3); }
+.enh-badge.moderate { background: rgba(232, 197, 71, 0.15); color: #e8c547; border: 1px solid rgba(232, 197, 71, 0.3); }
+.enh-badge.high-wind { background: rgba(255, 69, 24, 0.15); color: #ff4518; border: 1px solid rgba(255, 69, 24, 0.3); }
+.enh-bar { height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; margin-top: 4px; }
+.enh-bar-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
+.enh-bar-fill.snow { background: #5ce1e6; }
+.enh-bar-fill.rain { background: #ff6a45; }
+.enh-split { display: flex; height: 8px; border-radius: 4px; overflow: hidden; margin: 8px 0; }
+.enh-split-snow { background: #5ce1e6; }
+.enh-split-rain { background: #ff6a45; }
+.enh-elevation { display: flex; flex-direction: column; gap: 8px; }
+.enh-elev-row { display: flex; justify-content: space-between; align-items: center; }
+.enh-elev-name { font: 500 11px var(--mono); color: var(--text-muted); }
+.enh-elev-phase { font: 600 11px var(--mono); padding: 2px 6px; border-radius: 4px; }
+.enh-elev-phase.snow { background: rgba(92, 225, 230, 0.2); color: #5ce1e6; }
+.enh-elev-phase.rain { background: rgba(255, 106, 69, 0.2); color: #ff6a45; }
+.enh-nowcast { text-align: center; padding: 12px; }
+.enh-nowcast-value { font: 700 32px var(--mono); color: #5ce1e6; margin: 8px 0; }
+.enh-nowcast-label { font: 500 10px var(--sans); letter-spacing: 1px; text-transform: uppercase; color: var(--text-faint); }
+.enh-trend { display: inline-flex; align-items: center; gap: 4px; font: 600 10px var(--sans); letter-spacing: 0.8px; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; margin-top: 8px; }
+.enh-trend.snowing { background: rgba(92, 225, 230, 0.15); color: #5ce1e6; }
+.enh-trend.stable { background: rgba(161, 161, 170, 0.15); color: #a1a1aa; }
+.enh-trend.melting { background: rgba(255, 106, 69, 0.15); color: #ff6a45; }
+
 /* ——— Mountain selector pill (lives in the split header's left stack) ——— */
 .gear-stack { display: flex; align-items: center; justify-content: flex-start; flex-wrap: wrap; gap: 2px 10px; margin-top: 10px; padding: 0; }
 .gear-pill-housing { border-radius: 16px; padding: 6px; display: flex; align-items: center; gap: 6px; background: linear-gradient(180deg, #101114 0%, #09090b 100%);
@@ -485,6 +533,16 @@ svg text { user-select: none; }
     <div class="dash-foot">
       <button id="hints-toggle" class="btn" aria-pressed="true" title="Dim helper hints">HINTS: ON</button>
     </div>
+  </section>
+
+  <section class="panel" aria-label="Enhanced Forecast" id="enhanced-panel" style="display:none">
+    <div class="panel-head">
+      <div>
+        <h3 class="panel-title">Enhanced Forecast</h3>
+        <p class="panel-sub">Ensemble models · precipitation phase · elevation bands · nowcast</p>
+      </div>
+    </div>
+    <div id="enhanced-content" style="padding: 20px;"></div>
   </section>
 
   <section class="panel" aria-label="Storm scope">

@@ -18,6 +18,21 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+# Enhanced forecast features
+from enhanced_forecast import (
+    build_enhanced_forecast,
+    fetch_ensemble_snowfall,
+    wet_bulb_temperature,
+    rain_snow_partition,
+    elevation_band_freeze_level,
+    compute_nowcast,
+    assess_wind_loading,
+    assess_snow_quality,
+)
+
+# Forecast verification
+from forecast_verification import log_forecast, verify_forecasts, get_bias_adjustment
+
 # ---------------------------------------------------------------- config ---
 
 USER_AGENT = "(snowing-potatoes-app, contact@snowingpotatoes.app)"
@@ -630,6 +645,22 @@ def build_resort(cfg: dict, now: datetime, begin: str, end: str, avy: dict,
                 return val
         return None
 
+    # Build enhanced forecast with ensemble, wet-bulb, elevation bands, etc.
+    enhanced = None
+    try:
+        resort_cfg = {
+            "id": cfg["id"],
+            "name": cfg["name"],
+            "base_ft": cfg["base_ft"],
+            "summit_ft": cfg["summit_ft"],
+            "lat": cfg["lat"],
+            "lon": cfg["lon"],
+        }
+        snotel_data = {"snotel": snotel}
+        enhanced = build_enhanced_forecast(resort_cfg, snotel_data, hours, nws or {})
+    except Exception as e:
+        enhanced = {"error": str(e)}
+
     return {
         "id": cfg["id"],
         "name": cfg["name"],
@@ -654,6 +685,7 @@ def build_resort(cfg: dict, now: datetime, begin: str, end: str, avy: dict,
         "projected_48h": proj,
         "precip_flag": flag,
         "avalanche": {z: match_zone(z) for z in cfg["avy_zones"]},
+        "enhanced": enhanced,
     }
 
 
@@ -671,11 +703,7 @@ def main() -> int:
     now = datetime.now(timezone.utc)
     begin, end = hourly_window(now)
 
-    avy, avy_err = safe(fetch_avalanche)
-    avy = avy or {}
-    afd_boi, boi_err = safe(fetch_afd, "BOI")
-    afd_pih, pih_err = safe(fetch_afd, "PIH")
-
+    # Load previous forecast for carry-forward AND verification
     prev_by_id: dict[str, dict] = {}
     if out_path.exists():
         try:
@@ -683,8 +711,31 @@ def main() -> int:
             prev_by_id = {r["id"]: r for r in prev_payload.get("resorts", [])}
         except Exception:  # noqa: BLE001 - corrupt/missing file: no carry-forward
             prev_by_id = {}
+    
+    # Run forecast verification against previous observations
+    try:
+        current_snotel = {
+            r_id: {s["triplet"]: s for s in r.get("snotel", [])}
+            for r_id, r in prev_by_id.items()
+        }
+        verify_forecasts(current_snotel)
+    except Exception as e:
+        print(f"Verification failed (non-fatal): {e}", file=sys.stderr)
+
+    avy, avy_err = safe(fetch_avalanche)
+    avy = avy or {}
+    afd_boi, boi_err = safe(fetch_afd, "BOI")
+    afd_pih, pih_err = safe(fetch_afd, "PIH")
+
     resorts = [build_resort(cfg, now, begin, end, avy, prev_by_id.get(cfg["id"]))
                for cfg in RESORTS]
+
+    # Log forecasts for later verification
+    for resort in resorts:
+        try:
+            log_forecast(resort["id"], resort, now)
+        except Exception as e:
+            print(f"Failed to log forecast for {resort['id']}: {e}", file=sys.stderr)
 
     payload = {
         "generated_at_utc": now.isoformat(),
